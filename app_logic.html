@@ -11022,6 +11022,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const newNama = (window._isEditingNama && db.pengaturan) ? (db.pengaturan.nama || (inputNama ? inputNama.value : '')) : (inputNama ? inputNama.value : '');
             const newSekolah = (window._isEditingSekolah && db.pengaturan) ? (db.pengaturan.sekolah || (form.sekolah?.value || '')) : (form.sekolah?.value || '').trim();
             const newNpsn = (window._isEditingNpsn && db.pengaturan) ? (db.pengaturan.npsn || (form.npsn?.value || '')) : (form.npsn?.value || '').trim();
+            const newWa = (window._isEditingWa && db.pengaturan) ? (db.pengaturan.wa || (form.wa?.value || '')) : (form.wa?.value || '').trim();
 
             db.pengaturan = {
                 ...db.pengaturan,
@@ -11033,7 +11034,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 nip_kepsek: form.nip_kepsek.value,
                 tapel: form.tapel.value,
                 semester: form.semester.value,
-                npsn: newNpsn
+                npsn: newNpsn,
+                wa: newWa,
+                phone: newWa
             };
             if (window.currentUser) {
                 if (!window._isEditingNama) {
@@ -11045,6 +11048,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 }
                 if (!window._isEditingNpsn) {
                     window.currentUser.npsn = newNpsn;
+                }
+                if (!window._isEditingWa && newWa) {
+                    window.currentUser.wa = newWa;
+                    window.currentUser.phone = newWa;
                 }
                 try {
                     localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
@@ -11058,15 +11065,17 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 window.updateUIIdentitas();
             }
 
-            // Debounce kirim perubahan profil (sekolah, npsn, nama) ke database server (Apps Script & Cloudflare D1)
-            // Hanya kirim jika tidak sedang dalam proses inline edit nama, sekolah, atau npsn
-            if (!window._isEditingNama && !window._isEditingSekolah && !window._isEditingNpsn && window.currentUser && window.currentUser.email && typeof APPSCRIPT_URL !== 'undefined') {
+            // Debounce kirim perubahan profil (sekolah, npsn, nama, wa) ke database server (Apps Script & Cloudflare D1)
+            // Hanya kirim jika tidak sedang dalam proses inline edit nama, sekolah, npsn, atau wa
+            if (!window._isEditingNama && !window._isEditingSekolah && !window._isEditingNpsn && !window._isEditingWa && window.currentUser && window.currentUser.email && typeof APPSCRIPT_URL !== 'undefined') {
                 const syncData = {
                     email: window.currentUser.email,
                     nama: newNama,
                     sekolah: newSekolah,
                     instansi: newSekolah,
-                    npsn: newNpsn
+                    npsn: newNpsn,
+                    wa: newWa,
+                    phone: newWa
                 };
                 clearTimeout(window._debounceUpdateProfileTimer);
                 window._debounceUpdateProfileTimer = setTimeout(() => {
@@ -11469,6 +11478,157 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
         window.editNpsn = window.startEditNpsn;
 
+        // ===== EDIT NO HP / WA =====
+        window.startEditWa = () => {
+            const input = document.getElementById('input-pengaturan-wa');
+            const wrapper = document.getElementById('wrapper-btn-edit-wa');
+            if (!input || !wrapper) return;
+
+            window._isEditingWa = true;
+            window._prevWa = input.value;
+
+            input.removeAttribute('readonly');
+            input.classList.remove('bg-gray-100', 'text-gray-700', 'cursor-not-allowed');
+            input.classList.add('bg-white', 'text-gray-900', 'ring-2', 'ring-blue-500', 'border-blue-500', 'cursor-text');
+            input.focus();
+            input.select();
+
+            wrapper.innerHTML = `
+                <button type="button" onclick="window.cancelEditWa()" class="px-2.5 py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-xs font-medium transition cursor-pointer" title="Batal ubah No HP / WA">
+                    Batal
+                </button>
+                <button type="button" onclick="window.saveEditWa()" class="px-3 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-md text-xs font-semibold flex items-center gap-1 shadow-sm transition-all cursor-pointer" title="Simpan No HP / WA baru">
+                    <i class="fas fa-check text-[10px]"></i> Simpan
+                </button>
+            `;
+        };
+
+        window.cancelEditWa = () => {
+            const input = document.getElementById('input-pengaturan-wa');
+            const wrapper = document.getElementById('wrapper-btn-edit-wa');
+            if (!input || !wrapper) return;
+
+            input.value = window._prevWa !== undefined ? window._prevWa : ((window.currentUser && (window.currentUser.wa || window.currentUser.phone)) || (db.pengaturan && (db.pengaturan.wa || db.pengaturan.phone)) || '');
+            input.setAttribute('readonly', 'true');
+            input.classList.remove('bg-white', 'text-gray-900', 'ring-2', 'ring-blue-500', 'border-blue-500', 'cursor-text');
+            input.classList.add('bg-gray-100', 'text-gray-700', 'cursor-not-allowed');
+
+            wrapper.innerHTML = `
+                <button type="button" id="btn-edit-wa" onclick="window.startEditWa()" class="px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-md text-xs font-semibold flex items-center gap-1 shadow-sm transition-all cursor-pointer" title="Klik untuk edit No HP / WA">
+                    <i class="fas fa-pen text-[10px]"></i> Edit
+                </button>
+            `;
+            window._isEditingWa = false;
+        };
+
+        window.saveEditWa = async () => {
+            const input = document.getElementById('input-pengaturan-wa');
+            const wrapper = document.getElementById('wrapper-btn-edit-wa');
+            if (!input) return;
+
+            let trimmed = (input.value || '').trim();
+            // Validasi: Wajib diisi (harus di isi)
+            if (!trimmed) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Perhatian',
+                    text: 'No HP / WA wajib diisi dan tidak boleh kosong!',
+                    customClass: { popup: 'rounded-2xl' }
+                });
+                input.focus();
+                return;
+            }
+
+            // Normalisasi awalan '8' menjadi '08'
+            if (trimmed.startsWith('8')) {
+                trimmed = '0' + trimmed;
+                input.value = trimmed;
+            }
+
+            const cleanDigits = trimmed.replace(/\D/g, '');
+            if (cleanDigits.length < 9) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Format Tidak Valid',
+                    text: 'Nomor HP / WA minimal 9 digit angka!',
+                    customClass: { popup: 'rounded-2xl' }
+                });
+                input.focus();
+                return;
+            }
+
+            if (!db.pengaturan) db.pengaturan = {};
+            db.pengaturan.wa = trimmed;
+            db.pengaturan.phone = trimmed;
+            input.value = trimmed;
+
+            if (window.currentUser) {
+                window.currentUser.wa = trimmed;
+                window.currentUser.phone = trimmed;
+                try {
+                    localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
+                    localStorage.setItem('auth_user', JSON.stringify(window.currentUser));
+                    document.cookie = "auth_user=" + encodeURIComponent(JSON.stringify(window.currentUser)) + "; max-age=31536000; path=/";
+                } catch(e) {}
+            }
+
+            saveDB();
+            window.addAktivitas && window.addAktivitas('pengaturan', 'No HP / WA diperbarui menjadi ' + trimmed, 'Profil/Identitas');
+
+            input.setAttribute('readonly', 'true');
+            input.classList.remove('bg-white', 'text-gray-900', 'ring-2', 'ring-blue-500', 'border-blue-500', 'cursor-text');
+            input.classList.add('bg-gray-100', 'text-gray-700', 'cursor-not-allowed');
+
+            if (wrapper) {
+                wrapper.innerHTML = `
+                    <button type="button" id="btn-edit-wa" onclick="window.startEditWa()" class="px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-md text-xs font-semibold flex items-center gap-1 shadow-sm transition-all cursor-pointer" title="Klik untuk edit No HP / WA">
+                        <i class="fas fa-pen text-[10px]"></i> Edit
+                    </button>
+                `;
+            }
+            window._isEditingWa = false;
+
+            // Sinkronkan No HP / WA ke server database (code.gs & Cloudflare D1)
+            if (window.currentUser && window.currentUser.email && typeof APPSCRIPT_URL !== 'undefined') {
+                fetch(APPSCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: 'updateProfile',
+                        data: JSON.stringify({
+                            email: window.currentUser.email,
+                            nama: (db.pengaturan && db.pengaturan.nama) || (window.currentUser ? window.currentUser.nama : ''),
+                            sekolah: (db.pengaturan && db.pengaturan.sekolah) || (window.currentUser ? window.currentUser.sekolah : ''),
+                            instansi: (db.pengaturan && db.pengaturan.sekolah) || (window.currentUser ? window.currentUser.sekolah : ''),
+                            npsn: (db.pengaturan && db.pengaturan.npsn) || (window.currentUser ? window.currentUser.npsn : ''),
+                            wa: trimmed,
+                            phone: trimmed
+                        })
+                    })
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        console.log('No HP / WA berhasil diperbarui di server database:', trimmed);
+                    } else {
+                        console.warn('Gagal sinkron No HP / WA ke server:', res.message);
+                    }
+                })
+                .catch(e => console.log('Update No HP / WA server offline:', e));
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil Disimpan',
+                text: 'No HP / WA berhasil diperbarui menjadi: ' + trimmed,
+                timer: 1600,
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
+            });
+        };
+
+        window.editWa = window.startEditWa;
+
         function renderPengaturan() {
             const p = db.pengaturan || {nama: '', nip: '-', sekolah: ''};
             const avatarSrc = p.foto ? window.getReliableImageUrl(p.foto) : `https://ui-avatars.com/api/?name=${encodeURIComponent(p.nama || 'Guru')}&background=f97316&color=fff&size=150`;
@@ -11638,8 +11798,15 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 <input type="text" value="${window.currentUser.email || ''}" readonly class="w-full border p-2 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed outline-none transition" />
                             </div>
                             <div>
-                                <label class="text-sm font-medium text-gray-600 block mb-1">No HP / WA <i class="fas fa-lock text-xs text-gray-400" title="Dikunci dari akun"></i></label>
-                                <input type="text" value="${window.currentUser.wa || ''}" readonly class="w-full border p-2 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed outline-none transition" />
+                                <label class="text-sm font-medium text-gray-600 block mb-1">No HP / WA <span class="text-red-500 font-bold" title="Wajib diisi">*</span></label>
+                                <div class="relative flex items-center">
+                                    <input type="text" id="input-pengaturan-wa" name="wa" value="${(window.currentUser && (window.currentUser.wa || window.currentUser.phone)) || (db.pengaturan && (db.pengaturan.wa || db.pengaturan.phone)) || ''}" placeholder="Misal: 081234567890" readonly onkeydown="if(event.key==='Enter'){event.preventDefault();window.saveEditWa();}else if(event.key==='Escape'){event.preventDefault();window.cancelEditWa();}" class="w-full border p-2 pr-32 rounded-lg bg-gray-100 text-gray-700 cursor-not-allowed outline-none transition" title="Klik tombol Edit di samping untuk mengubah No HP / WA" />
+                                    <div id="wrapper-btn-edit-wa" class="absolute right-1.5 flex items-center gap-1">
+                                        <button type="button" id="btn-edit-wa" onclick="window.startEditWa()" class="px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-md text-xs font-semibold flex items-center gap-1 shadow-sm transition-all cursor-pointer" title="Klik untuk edit No HP / WA">
+                                            <i class="fas fa-pen text-[10px]"></i> Edit
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         ` : ''}
