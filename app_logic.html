@@ -279,6 +279,7 @@
             { id: "modul_ajar_ai", name: "Modul Ajar AI", icon: "fa-chalkboard-teacher", title: "Modul Ajar AI", desc: "Buat Modul Ajar Kurikulum Merdeka yang komprehensif dengan AI.", group: "Asisten (AI Tools)" },
             
             { id: "extra_game", name: "Extra Time", icon: "fa-gamepad", title: "\uD83C\uDFAE Extra Time", desc: "Kumpulan game edukatif dan interaktif untuk kegiatan kelas yang menyenangkan.", group: "Extra Time" },
+            { id: "tryout_casn", name: "Try Out CASN", icon: "fa-graduation-cap", title: "🎓 Try Out CASN", desc: "Simulasi Ujian CAT CASN / CPNS & PPPK Resmi.", group: "Extra Time" },
             { id: "math_game", name: "Adu Pintar Matematika", icon: "fa-calculator", title: "🧮 Adu Pintar Matematika", desc: "Game Matematika Interaktif 2 Pemain (Split-Screen).", group: "Extra Time", hiddenFromSidebar: true },
             { id: "ekstra", name: "Spinning Wheel", icon: "fa-dharmachakra", title: "\uD83C\uDFA1 Spinning Wheel", desc: "Permainan Roda Keberuntungan Acak Nama Siswa.", group: "Extra Time", hiddenFromSidebar: true },
             { id: "memory_run", name: "Memory Run", icon: "fa-brain", title: "\uD83E\uDDE0 Memory Run", desc: "Game Mengingat Pola (Memory Runner) untuk melatih ingatan siswa.", group: "Extra Time", hiddenFromSidebar: true },
@@ -303,12 +304,116 @@
         const mainScrollArea = document.getElementById('main-scroll-area');
         window._sidebarGroupState = window._sidebarGroupState || {};
 
+        window._sidebarSearchQuery = window._sidebarSearchQuery || '';
+
+        // Injeksi style untuk sidebar search ketika sidebar di-collapse di desktop
+        if (!document.getElementById('style-sidebar-search')) {
+            const _sStyle = document.createElement('style');
+            _sStyle.id = 'style-sidebar-search';
+            _sStyle.textContent = '#sidebar.collapsed #sidebar-search-wrapper { display: none !important; }';
+            document.head.appendChild(_sStyle);
+        }
+
         // --- 4. Sidebar Rendering ---
         function renderSidebar() {
             try {
                 if (!sidebarNav) return;
-                sidebarNav.innerHTML = '';
-                
+
+                // Pastikan wadah pencarian dan wadah menu sudah tersedia
+                let searchWrapper = document.getElementById('sidebar-search-wrapper');
+                let itemsContainer = document.getElementById('sidebar-menu-items');
+
+                if (!searchWrapper || !itemsContainer) {
+                    sidebarNav.innerHTML = '';
+
+                    searchWrapper = document.createElement('div');
+                    searchWrapper.id = 'sidebar-search-wrapper';
+                    searchWrapper.className = 'mb-3 px-1 sticky top-0 z-20 pb-1';
+                    searchWrapper.innerHTML = `
+                        <div class="relative flex items-center group">
+                            <i class="fas fa-search absolute left-3.5 text-xs text-slate-400 group-focus-within:text-orange-400 transition-colors pointer-events-none"></i>
+                            <input type="text" id="sidebar-menu-search" 
+                                placeholder="Cari navigasi menu..." 
+                                value="${(window._sidebarSearchQuery || '').replace(/"/g, '&quot;')}"
+                                class="w-full bg-slate-950/70 hover:bg-slate-950 text-slate-200 text-xs rounded-xl pl-9 pr-8 py-2.5 outline-none border border-slate-800 focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/40 transition-all placeholder:text-slate-500 font-medium shadow-inner"
+                                autocomplete="off" spellcheck="false" />
+                            <button type="button" id="sidebar-menu-search-clear" 
+                                class="absolute right-2 text-slate-500 hover:text-slate-300 text-xs transition-colors p-1 ${window._sidebarSearchQuery ? '' : 'hidden'}" 
+                                title="Hapus pencarian">
+                                <i class="fas fa-times-circle"></i>
+                            </button>
+                        </div>
+                    `;
+
+                    itemsContainer = document.createElement('div');
+                    itemsContainer.id = 'sidebar-menu-items';
+                    itemsContainer.className = 'space-y-1';
+
+                    sidebarNav.appendChild(searchWrapper);
+                    sidebarNav.appendChild(itemsContainer);
+
+                    const searchInput = searchWrapper.querySelector('#sidebar-menu-search');
+                    const clearBtn = searchWrapper.querySelector('#sidebar-menu-search-clear');
+
+                    searchInput.addEventListener('input', (e) => {
+                        window._sidebarSearchQuery = e.target.value;
+                        if (window._sidebarSearchQuery.trim()) {
+                            clearBtn.classList.remove('hidden');
+                        } else {
+                            clearBtn.classList.add('hidden');
+                        }
+                        renderSidebarItems(itemsContainer);
+                    });
+
+                    clearBtn.addEventListener('click', () => {
+                        searchInput.value = '';
+                        window._sidebarSearchQuery = '';
+                        clearBtn.classList.add('hidden');
+                        searchInput.focus();
+                        renderSidebarItems(itemsContainer);
+                    });
+
+                    searchInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') {
+                            searchInput.value = '';
+                            window._sidebarSearchQuery = '';
+                            clearBtn.classList.add('hidden');
+                            searchInput.blur();
+                            renderSidebarItems(itemsContainer);
+                        } else if (e.key === 'Enter') {
+                            const firstLink = itemsContainer.querySelector('a[data-menu-id]');
+                            if (firstLink) {
+                                firstLink.click();
+                            }
+                        }
+                    });
+                } else {
+                    const searchInput = searchWrapper.querySelector('#sidebar-menu-search');
+                    const clearBtn = searchWrapper.querySelector('#sidebar-menu-search-clear');
+                    if (searchInput && document.activeElement !== searchInput) {
+                        searchInput.value = window._sidebarSearchQuery || '';
+                    }
+                    if (clearBtn) {
+                        if (window._sidebarSearchQuery && window._sidebarSearchQuery.trim()) {
+                            clearBtn.classList.remove('hidden');
+                        } else {
+                            clearBtn.classList.add('hidden');
+                        }
+                    }
+                }
+
+                renderSidebarItems(itemsContainer);
+            } catch (err) {
+                console.error('Error sidebar:', err);
+            }
+        }
+
+        // Render isi item sidebar (baik saat pencarian aktif maupun mode normal)
+        function renderSidebarItems(container) {
+            try {
+                if (!container) return;
+                container.innerHTML = '';
+
                 if (!db.pengaturan) db.pengaturan = {};
                 // Hitung unread pesan
                 if (db.pengaturan.read_pesan_count === undefined) {
@@ -316,6 +421,111 @@
                 }
                 const unreadCount = Math.max(0, (db.pesan_info ? db.pesan_info.length : 0) - db.pengaturan.read_pesan_count);
 
+                const accent = window._themeAccent || '#f97316';
+                const fs = window._themeFontSize || '13';
+                const ff = window._themeFontFamily || 'Inter, sans-serif';
+                const textColor = window._themeText || '#94a3b8';
+
+                const query = (window._sidebarSearchQuery || '').trim().toLowerCase();
+
+                // ==========================================
+                // 1. MODE PENCARIAN AKTIF
+                // ==========================================
+                if (query) {
+                    const matchedMenus = appMenus.filter(m => {
+                        const matchName = m.name && m.name.toLowerCase().includes(query);
+                        const matchDesc = m.desc && m.desc.toLowerCase().includes(query);
+                        const matchGroup = m.group && m.group.toLowerCase().includes(query);
+                        const matchId = m.id && m.id.toLowerCase().includes(query);
+                        const matchTitle = m.title && m.title.toLowerCase().includes(query);
+                        return matchName || matchDesc || matchGroup || matchId || matchTitle;
+                    });
+
+                    if (matchedMenus.length === 0) {
+                        const emptyState = document.createElement('div');
+                        emptyState.className = "text-center py-8 px-3 text-slate-400";
+                        emptyState.innerHTML = `
+                            <div class="w-10 h-10 rounded-full bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto mb-2.5 text-slate-400">
+                                <i class="fas fa-search text-xs"></i>
+                            </div>
+                            <p class="text-xs font-bold text-slate-300">Menu tidak ditemukan</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Tidak ada navigasi menu yang cocok dengan "<b>${query}</b>".</p>
+                        `;
+                        container.appendChild(emptyState);
+                        return;
+                    }
+
+                    // Header ringkasan hasil
+                    const searchHeader = document.createElement('div');
+                    searchHeader.className = "px-2 pt-1 pb-2 flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-800/60 mb-2";
+                    searchHeader.innerHTML = `
+                        <span>Hasil Pencarian</span>
+                        <span class="bg-slate-800 text-orange-400 px-2 py-0.5 rounded-full text-[9px] font-extrabold">${matchedMenus.length} menu</span>
+                    `;
+                    container.appendChild(searchHeader);
+
+                    matchedMenus.forEach(menu => {
+                        const isActive = menu.id === window.currentPage;
+                        const link = document.createElement('a');
+                        link.href = "#";
+                        link.setAttribute('data-menu-id', menu.id);
+                        link.className = "flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-200 cursor-pointer mb-1 group";
+                        
+                        if (isActive) {
+                            link.className += " text-white shadow-lg transform scale-[1.01]";
+                            link.style.cssText = `background:linear-gradient(to right,${accent},${accent}cc);box-shadow:0 6px 20px ${accent}44;font-family:${ff};`;
+                        } else {
+                            link.className += " hover:bg-slate-800/70 hover:translate-x-1";
+                            link.style.cssText = `color:${textColor};font-family:${ff};`;
+                        }
+
+                        // Sorot teks pencarian
+                        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                        const highlightedName = menu.name.replace(regex, `<span class="${isActive ? 'text-yellow-200 underline' : 'text-orange-400 underline font-bold'}">$1</span>`);
+
+                        let unreadBadge = '';
+                        if (menu.id === 'pesan' && unreadCount > 0) {
+                            unreadBadge = ` <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md ml-1 animate-pulse">(${unreadCount})</span>`;
+                        }
+
+                        link.innerHTML = `
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${isActive ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.07)'}">
+                                <i class="fas ${menu.icon}" style="font-size:${fs}px; color:${isActive ? 'white' : accent}"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <span class="font-bold text-xs truncate ${isActive ? 'text-white' : 'text-slate-200'}">${highlightedName}${unreadBadge}</span>
+                                    <span class="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded shrink-0 ${isActive ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-400'}">${menu.group}</span>
+                                </div>
+                                ${menu.desc ? `<p class="text-[10px] truncate ${isActive ? 'text-orange-100' : 'text-slate-500'} mt-0.5">${menu.desc}</p>` : ''}
+                            </div>
+                        `;
+
+                        link.onclick = (e) => {
+                            e.preventDefault();
+                            if (menu.id === 'pesan') {
+                                db.pengaturan.read_pesan_count = db.pesan_info.length;
+                                saveDB();
+                            }
+                            // Reset pencarian setelah navigasi
+                            window._sidebarSearchQuery = '';
+                            const sInp = document.getElementById('sidebar-menu-search');
+                            if (sInp) sInp.value = '';
+                            const clr = document.getElementById('sidebar-menu-search-clear');
+                            if (clr) clr.classList.add('hidden');
+
+                            window.navigateTo(menu.id);
+                        };
+
+                        container.appendChild(link);
+                    });
+
+                    return;
+                }
+
+                // ==========================================
+                // 2. MODE NORMAL (Tergrup dengan Accordion)
+                // ==========================================
                 let currentGroup = "";
                 let currentGroupContainer = null;
 
@@ -344,11 +554,11 @@
                             const groupIcon = groupIcons[currentGroup] || "fa-folder";
                             
                             const groupHeader = document.createElement('div');
-                            groupHeader.className = "mt-10 mb-5 pt-3 pb-2 px-4 flex justify-between items-center cursor-pointer group sidebar-group-header border-t border-slate-800/50";
+                            groupHeader.className = "mt-8 mb-4 pt-3 pb-2 px-3 flex justify-between items-center cursor-pointer group sidebar-group-header border-t border-slate-800/50";
                             // Sembunyikan border-t untuk grup pertama
                             if (currentGroup === "Menu Utama") {
                                 groupHeader.classList.remove("border-t", "border-slate-800/50");
-                                groupHeader.classList.replace("mt-10", "mt-4");
+                                groupHeader.classList.replace("mt-8", "mt-1");
                             }
                             
                             groupHeader.innerHTML = `
@@ -383,13 +593,14 @@
                                 }
                             };
                             
-                            sidebarNav.appendChild(groupHeader);
-                            sidebarNav.appendChild(currentGroupContainer);
+                            container.appendChild(groupHeader);
+                            container.appendChild(currentGroupContainer);
                         }
 
                         const isActive = menu.id === window.currentPage;
                         const link = document.createElement('a');
                         link.href = "#";
+                        link.setAttribute('data-menu-id', menu.id);
                         link.onclick = (e) => {
                             e.preventDefault();
                             if(menu.id === 'pesan') {
@@ -426,14 +637,14 @@
                         if (currentGroupContainer) {
                             currentGroupContainer.appendChild(link);
                         } else {
-                            sidebarNav.appendChild(link);
+                            container.appendChild(link);
                         }
                     } catch (errInner) {
                         console.error('Error menu:', menu, errInner);
                     }
                 });
             } catch (err) {
-                console.error('Error sidebar:', err);
+                console.error('Error sidebar items:', err);
             }
         }
 
@@ -16104,6 +16315,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
         // --- 7. Navigation Router ---
         window.navigateTo = function(menuId, preventLoadMessages = false) {
+            if (menuId === 'tryout_casn') {
+                if (typeof window.openTryOutCASN === 'function') window.openTryOutCASN();
+                return;
+            }
             const isSamePage = (window.currentPage === menuId);
             const currentScrollPos = typeof mainScrollArea !== 'undefined' ? mainScrollArea.scrollTop : 0;
             
@@ -17849,9 +18064,82 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             document.body.insertAdjacentHTML('beforeend', chatHtml);
         }
 
+        // --- SSO KE TRY OUT CASN ---
+        window.openTryOutCASN = function() {
+            let user = window.currentUser;
+            if (!user) {
+                try {
+                    user = JSON.parse(localStorage.getItem('currentUser') || localStorage.getItem('auth_user') || '{}');
+                } catch(e) {}
+            }
+            const email = (user && user.email) ? String(user.email).trim() : '';
+            if (!email) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: 'Silakan login terlebih dahulu ke Aplikasi Walikelas untuk mengakses Try Out CASN.',
+                        confirmButtonColor: '#4f46e5'
+                    });
+                } else {
+                    alert('Silakan login terlebih dahulu untuk mengakses Try Out CASN.');
+                }
+                return;
+            }
+
+            const nama = (user && (user.nama || user.name)) ? String(user.nama || user.name).trim() : ((typeof db !== 'undefined' && db.pengaturan && db.pengaturan.nama) ? db.pengaturan.nama : email.split('@')[0]);
+            const sekolah = (user && user.sekolah) ? user.sekolah : ((typeof db !== 'undefined' && db.pengaturan && db.pengaturan.sekolah) ? db.pengaturan.sekolah : '-');
+            const npsn = (user && user.npsn) ? user.npsn : ((typeof db !== 'undefined' && db.pengaturan && db.pengaturan.npsn) ? db.pengaturan.npsn : '-');
+            const wa = (user && (user.wa || user.phone)) ? (user.wa || user.phone) : '-';
+
+            const ssoPayload = {
+                email: email,
+                nama: nama,
+                sekolah: sekolah,
+                npsn: npsn,
+                wa: wa,
+                ts: Date.now()
+            };
+
+            const token = btoa(unescape(encodeURIComponent(JSON.stringify(ssoPayload))));
+
+            // Simpan ke cookie domain .walikelas.my.id (berlaku 60 detik)
+            try {
+                document.cookie = 'cbt_sso=' + encodeURIComponent(token) + '; domain=.walikelas.my.id; path=/; max-age=60; SameSite=Lax; Secure';
+            } catch(e) {}
+
+            const targetUrl = 'https://asn.walikelas.my.id/siswa.html?sso=' + encodeURIComponent(token);
+            
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Membuka Try Out CASN...',
+                    text: 'Menghubungkan akun ke portal CBT CASN/CPNS...',
+                    icon: 'info',
+                    timer: 2000,
+                    showConfirmButton: false,
+                    timerProgressBar: true
+                });
+            }
+            
+            window.open(targetUrl, '_blank');
+        };
+
         // --- FITUR EXTRA GAME HUB ---
         function renderExtraGame() {
             const games = [
+                {
+                    id: 'tryout_casn',
+                    name: 'Try Out CASN',
+                    emoji: '🎓',
+                    icon: 'fa-graduation-cap',
+                    desc: 'Simulasi CAT Ujian CPNS & PPPK Resmi Berbasis Standar BKN (Langsung masuk tanpa login ulang).',
+                    color: 'from-amber-500 to-orange-600',
+                    bg: 'bg-amber-50',
+                    border: 'border-amber-200',
+                    iconColor: 'text-amber-600',
+                    tag: 'Simulasi CASN',
+                    tagColor: 'bg-amber-100 text-amber-700'
+                },
                 {
                     id: 'math_game',
                     name: 'Adu Pintar Matematika',
@@ -18007,14 +18295,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <div class="flex-1">
                                 <div class="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3 py-1 mb-2">
                                     <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-                                    <span class="text-white/80 text-xs font-semibold tracking-wide">7 GAME TERSEDIA</span>
+                                    <span class="text-white/80 text-xs font-semibold tracking-wide">GAME & SIMULASI CASN</span>
                                 </div>
                                 <h1 class="text-white font-extrabold text-2xl md:text-3xl leading-tight">\u{1F3AE} Extra Time</h1>
-                                <p class="text-white/60 text-sm mt-1 leading-relaxed">Kumpulan game edukatif interaktif untuk membuat kegiatan belajar di kelas lebih seru dan menyenangkan.</p>
+                                <p class="text-white/60 text-sm mt-1 leading-relaxed">Kumpulan game edukatif interaktif dan simulasi ujian CAT CASN resmi untuk menunjang kegiatan belajar dan pengembangan diri.</p>
                             </div>
                             <div class="hidden md:flex flex-col items-end gap-1 shrink-0">
-                                <div class="text-white/40 text-xs">Pilih game favoritmu</div>
-                                <div class="flex gap-2 text-2xl">\u{1F3AF} \u{1F9E0} \u{1F50D} \u{1F4A1} \u{1F524} \u{1F9E9}</div>
+                                <div class="text-white/40 text-xs">Pilih game & simulasi</div>
+                                <div class="flex gap-2 text-2xl">🎓 \u{1F3AF} \u{1F9E0} \u{1F50D} \u{1F4A1} \u{1F524} \u{1F9E9}</div>
                             </div>
                         </div>
                     </div>
@@ -18170,6 +18458,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window._originalNavigateTo_koreksi = window._originalNavigateTo_koreksi || window.navigateTo;
         window._navCooldown = false;
         window.navigateTo = function(pageId, isInternal = false) {
+            if (pageId === 'tryout_casn') {
+                if (typeof window.openTryOutCASN === 'function') window.openTryOutCASN();
+                return;
+            }
             if (window._navCooldown) return;
             window._navCooldown = true;
             setTimeout(() => { window._navCooldown = false; }, 350);
