@@ -743,7 +743,7 @@
                 }
             }, { passive: false });
 
-            const gridMenus = appMenus.filter(m => !['dashboard', 'presensi', 'siswa', 'nilai'].includes(m.id));
+            const gridMenus = appMenus.filter(m => !m.hidden && !['dashboard', 'presensi', 'siswa', 'nilai'].includes(m.id));
             
             const menuColors = [
                 { bg: 'bg-blue-100', text: 'text-blue-600' },
