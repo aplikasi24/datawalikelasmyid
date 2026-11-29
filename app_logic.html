@@ -18108,7 +18108,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 document.cookie = 'cbt_sso=' + encodeURIComponent(token) + '; domain=.walikelas.my.id; path=/; max-age=60; SameSite=Lax; Secure';
             } catch(e) {}
 
-            const targetUrl = 'https://casn.walikelas.my.id/siswa.html?sso=' + encodeURIComponent(token);
+            const targetUrl = 'https://casn.walikelas.my.id/siswa?sso=' + encodeURIComponent(token);
             
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
