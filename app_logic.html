@@ -279,7 +279,7 @@
             { id: "modul_ajar_ai", name: "Modul Ajar AI", icon: "fa-chalkboard-teacher", title: "Modul Ajar AI", desc: "Buat Modul Ajar Kurikulum Merdeka yang komprehensif dengan AI.", group: "Asisten (AI Tools)" },
             
             { id: "extra_game", name: "Extra Time", icon: "fa-gamepad", title: "\uD83C\uDFAE Extra Time", desc: "Kumpulan game edukatif dan interaktif untuk kegiatan kelas yang menyenangkan.", group: "Extra Time" },
-            { id: "tryout_casn", name: "Try Out CASN", icon: "fa-graduation-cap", title: "ðŸŽ“ Try Out CASN", desc: "Simulasi Ujian CAT CASN / CPNS & PPPK Resmi.", group: "Extra Time" },
+            { id: "tryout_casn", name: "Try Out CASN", icon: "fa-graduation-cap", title: "ðŸŽ“ Try Out CASN", desc: "Simulasi Ujian CAT CASN / CPNS & PPPK Resmi.", group: "Extra Time", hiddenFromSidebar: true, hidden: true },
             { id: "math_game", name: "Adu Pintar Matematika", icon: "fa-calculator", title: "ðŸ§® Adu Pintar Matematika", desc: "Game Matematika Interaktif 2 Pemain (Split-Screen).", group: "Extra Time", hiddenFromSidebar: true },
             { id: "ekstra", name: "Spinning Wheel", icon: "fa-dharmachakra", title: "\uD83C\uDFA1 Spinning Wheel", desc: "Permainan Roda Keberuntungan Acak Nama Siswa.", group: "Extra Time", hiddenFromSidebar: true },
             { id: "memory_run", name: "Memory Run", icon: "fa-brain", title: "\uD83E\uDDE0 Memory Run", desc: "Game Mengingat Pola (Memory Runner) untuk melatih ingatan siswa.", group: "Extra Time", hiddenFromSidebar: true },
@@ -432,7 +432,7 @@
                 // 1. MODE PENCARIAN AKTIF
                 // ==========================================
                 if (query) {
-                    const matchedMenus = appMenus.filter(m => {
+                    const matchedMenus = appMenus.filter(m => !m.hidden).filter(m => {
                         const matchName = m.name && m.name.toLowerCase().includes(query);
                         const matchDesc = m.desc && m.desc.toLowerCase().includes(query);
                         const matchGroup = m.group && m.group.toLowerCase().includes(query);
@@ -18127,19 +18127,19 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         // --- FITUR EXTRA GAME HUB ---
         function renderExtraGame() {
             const games = [
-                {
-                    id: 'tryout_casn',
-                    name: 'Try Out CASN',
-                    emoji: 'ðŸŽ“',
-                    icon: 'fa-graduation-cap',
-                    desc: 'Simulasi CAT Ujian CPNS & PPPK Resmi Berbasis Standar BKN (Langsung masuk tanpa login ulang).',
-                    color: 'from-amber-500 to-orange-600',
-                    bg: 'bg-amber-50',
-                    border: 'border-amber-200',
-                    iconColor: 'text-amber-600',
-                    tag: 'Simulasi CASN',
-                    tagColor: 'bg-amber-100 text-amber-700'
-                },
+                // {
+                //     id: 'tryout_casn',
+                //     name: 'Try Out CASN',
+                //     emoji: 'ðŸŽ“',
+                //     icon: 'fa-graduation-cap',
+                //     desc: 'Simulasi CAT Ujian CPNS & PPPK Resmi Berbasis Standar BKN (Langsung masuk tanpa login ulang).',
+                //     color: 'from-amber-500 to-orange-600',
+                //     bg: 'bg-amber-50',
+                //     border: 'border-amber-200',
+                //     iconColor: 'text-amber-600',
+                //     tag: 'Simulasi CASN',
+                //     tagColor: 'bg-amber-100 text-amber-700'
+                // },
                 {
                     id: 'math_game',
                     name: 'Adu Pintar Matematika',
@@ -18295,14 +18295,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <div class="flex-1">
                                 <div class="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3 py-1 mb-2">
                                     <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-                                    <span class="text-white/80 text-xs font-semibold tracking-wide">GAME & SIMULASI CASN</span>
+                                    <span class="text-white/80 text-xs font-semibold tracking-wide">8 GAME TERSEDIA</span>
                                 </div>
                                 <h1 class="text-white font-extrabold text-2xl md:text-3xl leading-tight">\u{1F3AE} Extra Time</h1>
-                                <p class="text-white/60 text-sm mt-1 leading-relaxed">Kumpulan game edukatif interaktif dan simulasi ujian CAT CASN resmi untuk menunjang kegiatan belajar dan pengembangan diri.</p>
+                                <p class="text-white/60 text-sm mt-1 leading-relaxed">Kumpulan game edukatif dan interaktif untuk kegiatan kelas yang menyenangkan.</p>
                             </div>
                             <div class="hidden md:flex flex-col items-end gap-1 shrink-0">
-                                <div class="text-white/40 text-xs">Pilih game & simulasi</div>
-                                <div class="flex gap-2 text-2xl">ðŸŽ“ \u{1F3AF} \u{1F9E0} \u{1F50D} \u{1F4A1} \u{1F524} \u{1F9E9}</div>
+                                <div class="text-white/40 text-xs">Pilih game seru</div>
+                                <div class="flex gap-2 text-2xl">\u{1F3AF} \u{1F9E0} \u{1F50D} \u{1F4A1} \u{1F524} \u{1F9E9}</div>
                             </div>
                         </div>
                     </div>
@@ -19818,7 +19818,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         
                         <div class="p-2.5 sm:p-3.5 md:p-4 overflow-y-auto custom-scrollbar">
                             <div class="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-y-1.5 sm:gap-y-2 md:gap-y-2 gap-x-1 sm:gap-x-1.5 md:gap-x-2.5">
-                                ${appMenus.map(m => `
+                                ${appMenus.filter(m => !m.hidden).map(m => `
                                     <div onclick="window.toggleMenuCepatModal(); window.navigateTo('${m.id}')"
                                          data-menu-cepat-item
                                          data-name="${(m.name || '').toLowerCase()}"
