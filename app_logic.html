@@ -253,6 +253,7 @@
         const appMenus = [
             { id: "dashboard", name: "Dashboard", icon: "fa-home", title: "Dashboard", desc: "Ringkasan aktivitas dan data kelas hari ini.", group: "Menu Utama" },
             { id: "pesan", name: "Pesan/Info", icon: "fa-bullhorn", title: "Pengumuman Admin", desc: "Informasi dan pengumuman terbaru dari admin.", group: "Menu Utama" },
+            { id: "papan_digital", name: "Papan Tulis Digital", icon: "fa-chalkboard", title: "Papan Tulis Digital", desc: "Buka papan tulis digital interaktif di tab baru.", group: "Menu Utama" },
             
             { id: "siswa", name: "Data Siswa", icon: "fa-users", title: "Data Siswa", desc: "Kelola data profil siswa kelas Anda.", group: "Manajemen Kelas" },
             { id: "struktur", name: "Struktur Organisasi", icon: "fa-sitemap", title: "Struktur Organisasi", desc: "Hierarki dan pengurus kelas Anda.", group: "Manajemen Kelas" },
@@ -16323,6 +16324,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.navigateTo = function(menuId, preventLoadMessages = false) {
             if (menuId === 'tryout_casn') {
                 if (typeof window.openTryOutCASN === 'function') window.openTryOutCASN();
+                return;
+            }
+            if (menuId === 'papan_digital') {
+                window.open('https://walikelas.my.id/papantulis', '_blank', 'noopener,noreferrer');
                 return;
             }
             const isSamePage = (window.currentPage === menuId);
