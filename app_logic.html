@@ -211,7 +211,7 @@
         Object.defineProperty(window, 'db', { get: () => db });
 
         // ============================================================
-        // INDEXEDDB HELPER Ã¢â‚¬â€ Storage Utama (MWK_MainDB)
+        // INDEXEDDB HELPER â€” Storage Utama (MWK_MainDB)
         // LocalStorage hanya sebagai cadangan ringan.
         // ============================================================
         const MWK_IDB_NAME    = 'MWK_MainDB';
@@ -237,7 +237,7 @@
         function saveDB() {
             const jsonStr = JSON.stringify(db);
 
-            // UTAMA Ã¢â‚¬â€ Simpan ke IndexedDB (async, non-blocking, kapasitas besar)
+            // UTAMA â€” Simpan ke IndexedDB (async, non-blocking, kapasitas besar)
             // LocalStorage TIDAK lagi digunakan untuk data utama.
             _openMWKMainDB().then(idb => {
                 const tx = idb.transaction(MWK_IDB_STORE, 'readwrite');
@@ -1852,10 +1852,10 @@
                 if(sortedNames.length > 60) {
                     res.push(`... dan ${sortedNames.length - 60} lainnya`);
                     res.push(``);
-                    res.push(`ðŸ‘† KLIK GRAFIK UNTUK DAFTAR LENGKAP`);
+                    res.push(`👆 KLIK GRAFIK UNTUK DAFTAR LENGKAP`);
                 } else if(sortedNames.length > 0) {
                     res.push(``);
-                    res.push(`ðŸ‘† Klik grafik untuk melihat lebih jelas`);
+                    res.push(`👆 Klik grafik untuk melihat lebih jelas`);
                 }
                 return res;
             };
@@ -2274,7 +2274,7 @@
                                         const cur = dataKoreksi[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `â†—ï¸ Naik ${diff}` : diff < 0 ? `â†˜ï¸ Turun ${Math.abs(diff)}` : `âž¡ï¸ Tetap`;
+                                        return diff > 0 ? `↗️ Naik ${diff}` : diff < 0 ? `↘️ Turun ${Math.abs(diff)}` : `➡️ Tetap`;
                                     }
                                 }
                             }
@@ -2406,7 +2406,7 @@
                                         const cur = dataArr[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `â†—ï¸ Naik ${diff}` : diff < 0 ? `â†˜ï¸ Turun ${Math.abs(diff)}` : `âž¡ï¸ Tetap`;
+                                        return diff > 0 ? `↗️ Naik ${diff}` : diff < 0 ? `↘️ Turun ${Math.abs(diff)}` : `➡️ Tetap`;
                                     }
                                 }
                             }
@@ -5949,17 +5949,17 @@ Terima kasih!`;
         function renderJadwal() {
         let hariHtml = db.hari_efektif.map((hari, hariIdx) => {
                 const hariColors = {
-                    'Senin':   { bg: 'bg-gradient-to-r from-blue-500 to-blue-600', text: 'text-white', border: 'border-blue-400', icon: 'ðŸŒ™' },
-                    'Selasa':  { bg: 'bg-gradient-to-r from-emerald-500 to-green-600', text: 'text-white', border: 'border-emerald-400', icon: 'ðŸŒ¿' },
-                    'Rabu':    { bg: 'bg-gradient-to-r from-purple-500 to-violet-600', text: 'text-white', border: 'border-purple-400', icon: 'â­' },
-                    'Kamis':   { bg: 'bg-gradient-to-r from-orange-500 to-amber-500', text: 'text-white', border: 'border-orange-400', icon: 'ðŸ”¥' },
-                    'Jumat':   { bg: 'bg-gradient-to-r from-pink-500 to-rose-500', text: 'text-white', border: 'border-pink-400', icon: 'ðŸŒ¸' },
-                    'Sabtu':   { bg: 'bg-gradient-to-r from-cyan-500 to-teal-500', text: 'text-white', border: 'border-cyan-400', icon: 'ðŸ’§' },
-                    'Minggu':  { bg: 'bg-gradient-to-r from-red-500 to-rose-600', text: 'text-white', border: 'border-red-400', icon: 'â˜€ï¸' },
+                    'Senin':   { bg: 'bg-gradient-to-r from-blue-500 to-blue-600', text: 'text-white', border: 'border-blue-400', icon: '&#127769;' },
+                    'Selasa':  { bg: 'bg-gradient-to-r from-emerald-500 to-green-600', text: 'text-white', border: 'border-emerald-400', icon: '&#127807;' },
+                    'Rabu':    { bg: 'bg-gradient-to-r from-purple-500 to-violet-600', text: 'text-white', border: 'border-purple-400', icon: '&#11088;' },
+                    'Kamis':   { bg: 'bg-gradient-to-r from-orange-500 to-amber-500', text: 'text-white', border: 'border-orange-400', icon: '&#128293;' },
+                    'Jumat':   { bg: 'bg-gradient-to-r from-pink-500 to-rose-500', text: 'text-white', border: 'border-pink-400', icon: '&#127800;' },
+                    'Sabtu':   { bg: 'bg-gradient-to-r from-cyan-500 to-teal-500', text: 'text-white', border: 'border-cyan-400', icon: '&#128167;' },
+                    'Minggu':  { bg: 'bg-gradient-to-r from-red-500 to-rose-600', text: 'text-white', border: 'border-red-400', icon: '&#9728;&#65039;' },
                 };
                 const fallbackColors = [
-                    { bg: 'bg-gradient-to-r from-indigo-500 to-blue-500', text: 'text-white', border: 'border-indigo-400', icon: 'ðŸ’Ž' },
-                    { bg: 'bg-gradient-to-r from-teal-500 to-cyan-500', text: 'text-white', border: 'border-teal-400', icon: 'ðŸŒŠ' },
+                    { bg: 'bg-gradient-to-r from-indigo-500 to-blue-500', text: 'text-white', border: 'border-indigo-400', icon: '&#128142;' },
+                    { bg: 'bg-gradient-to-r from-teal-500 to-cyan-500', text: 'text-white', border: 'border-teal-400', icon: '&#127754;' },
                 ];
                 const hc = hariColors[hari] || fallbackColors[hariIdx % fallbackColors.length];
 
@@ -7991,7 +7991,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                                     if (isHariLibur) {
                                         return `<tr><td colspan="11" class="text-center p-10 bg-gradient-to-br from-emerald-50 to-teal-50">
                                             <div class="flex flex-col items-center gap-3">
-                                                <div class="text-5xl">ðŸŽ‰</div>
+                                                <div class="text-5xl">🎉</div>
                                                 <p class="text-xl font-bold text-emerald-700">${namaHari} adalah hari libur Anda</p>
                                                 <p class="text-sm text-gray-500">Nikmati hari Anda, tidak ada jadwal mengajar hari ini.</p>
                                             </div>
@@ -8053,7 +8053,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             if(judul && deadline) {
                 const dateObj = new Date(deadline);
                 const deadlineStr = dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                const fullInfo = `ðŸ“… Deadline: <span class="font-bold text-red-600">${deadlineStr}</span>`;
+                const fullInfo = `📅 Deadline: <span class="font-bold text-red-600">${deadlineStr}</span>`;
                 
                 db.tugas.push({id: Date.now(), judul, info: fullInfo, status: "diberikan"});
                 saveDB();
@@ -8070,41 +8070,41 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             }
         };
         window.shareTugasWA = (judul, info) => {
-            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\nðŸ“š *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™`;
+            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\n📚 *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏`;
             
             // Auto repair jika database tersimpan mojibake
             if (db.pengaturan && db.pengaturan.pesan_wa) {
-                if (db.pengaturan.pesan_wa.includes('Ã°Å¸') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
+                if (db.pengaturan.pesan_wa.includes('ðŸ') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
                     db.pengaturan.pesan_wa = db.pengaturan.pesan_wa
-                        .replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š')
-                        .replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™')
-                        .replace(/Ã°Å¸[^\s]*/g, '');
+                        .replace(/ðŸ“š|dY"s/g, '📚')
+                        .replace(/ðŸ™\s?|dYT\?/g, '🙏')
+                        .replace(/ðŸ[^\s]*/g, '');
                     saveDB();
                 }
             }
 
             let template = db.pengaturan?.pesan_wa || defaultMsg;
-            template = template.replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š').replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™');
+            template = template.replace(/ðŸ“š|dY"s/g, '📚').replace(/ðŸ™\s?|dYT\?/g, '🙏');
             let pesan = template.replace(/\[tugas\]/gi, judul).replace(/\[deadline\]/gi, info);
             window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank');
         };
 
         window.openModalSettingWA = () => {
-            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\nðŸ“š *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™`;
+            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\n📚 *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏`;
             
             // Auto repair jika database tersimpan mojibake
             if (db.pengaturan && db.pengaturan.pesan_wa) {
-                if (db.pengaturan.pesan_wa.includes('Ã°Å¸') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
+                if (db.pengaturan.pesan_wa.includes('ðŸ') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
                     db.pengaturan.pesan_wa = db.pengaturan.pesan_wa
-                        .replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š')
-                        .replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™')
-                        .replace(/Ã°Å¸[^\s]*/g, '');
+                        .replace(/ðŸ“š|dY"s/g, '📚')
+                        .replace(/ðŸ™\s?|dYT\?/g, '🙏')
+                        .replace(/ðŸ[^\s]*/g, '');
                     saveDB();
                 }
             }
 
             let currentMsg = db.pengaturan?.pesan_wa || defaultMsg;
-            currentMsg = currentMsg.replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š').replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™');
+            currentMsg = currentMsg.replace(/ðŸ“š|dY"s/g, '📚').replace(/ðŸ™\s?|dYT\?/g, '🙏');
             
             const modal = document.createElement('div');
             modal.id = 'modal-setting-wa';
@@ -8124,7 +8124,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                         <div>
                             <div class="flex justify-between items-center mb-2">
                                 <label class="block text-sm font-bold text-gray-700">Template Pesan</label>
-                                <button type="button" onclick="document.getElementById('input-pesan-wa').value = \`Assalamualaikum wr. wb.\\n\\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\\n\\nðŸ“š *[tugas]*\\n[deadline]\\n\\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™\`" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition"><i class="fas fa-undo"></i> Reset ke Default</button>
+                                <button type="button" onclick="document.getElementById('input-pesan-wa').value = \`Assalamualaikum wr. wb.\\n\\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\\n\\n📚 *[tugas]*\\n[deadline]\\n\\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏\`" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition"><i class="fas fa-undo"></i> Reset ke Default</button>
                             </div>
                             <textarea id="input-pesan-wa" class="w-full border-2 border-gray-200 rounded-xl p-3 outline-none focus:border-green-500 bg-gray-50 focus:bg-white min-h-[200px] text-sm custom-scrollbar leading-relaxed">${currentMsg}</textarea>
                         </div>
@@ -14250,7 +14250,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs overflow-hidden transform scale-100 transition-all border border-slate-100">
                     <div class="p-6 text-center">
                         <div class="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
-                            ${iconHtml || '<span class="text-4xl">ðŸ¤”</span>'}
+                            ${iconHtml || '<span class="text-4xl">🤔</span>'}
                         </div>
                         <h3 class="text-xl font-black text-slate-800 mb-2">Konfirmasi</h3>
                         <p class="text-slate-600 text-sm mb-6 leading-relaxed">${message}</p>
@@ -14983,7 +14983,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.bayarSemuaKas = (dateStr) => {
             window.showModernConfirm(
                 "Gas auto-lunasin uang kas sekelas buat tanggal ini?",
-                '<span class="text-5xl">ðŸ’¸</span>',
+                '<span class="text-5xl">💸</span>',
                 () => {
                     const nom = db.kas_kelas.nominal;
                     db.students.forEach(s => {
@@ -15038,7 +15038,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.hapusPengeluaranKas = (id) => {
             window.showModernConfirm(
                 "Yakin mau menghapus riwayat pengeluaran kas ini?",
-                '<span class="text-4xl">ðŸ—‘ï¸</span>',
+                '<span class="text-4xl">🗑️</span>',
                 () => {
                     db.kas_kelas.pengeluaran = db.kas_kelas.pengeluaran.filter(p => p.id !== id);
                     saveDB();
@@ -15106,7 +15106,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.hapusPemasukanKas = (id) => {
             window.showModernConfirm(
                 "Yakin mau menghapus riwayat pemasukan ini?",
-                '<span class="text-4xl">ðŸ—‘ï¸</span>',
+                '<span class="text-4xl">🗑️</span>',
                 () => {
                     db.kas_kelas.pemasukan_lain = db.kas_kelas.pemasukan_lain.filter(p => p.id !== id);
                     saveDB();
@@ -16734,7 +16734,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             // -------------------------------------------------------
             // LANGKAH 1: Baca dari IndexedDB UTAMA (MWK_MainDB)
-            //            Ã¢â€ â€™ Sumber data paling andal & kapasitas besar
+            //            â†’ Sumber data paling andal & kapasitas besar
             // -------------------------------------------------------
             try {
                 dbJson = await _openMWKMainDB().then(idb => new Promise((resolve, reject) => {
@@ -16750,7 +16750,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             // -------------------------------------------------------
             // LANGKAH 2: Fallback ke LocalStorage
-            //            Ã¢â€ â€™ Bisa berisi data lama atau data kecil
+            //            â†’ Bisa berisi data lama atau data kecil
             // -------------------------------------------------------
             if (!dbJson) {
                 dbJson = localStorage.getItem(DB_KEY);
@@ -16920,7 +16920,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 const currentUrl = window.location.href.toLowerCase();
                 if (currentUrl.startsWith('file:///') && (currentUrl.includes('/temp/') || currentUrl.includes('/appdata/local/temp/') || currentUrl.includes('rar$') || currentUrl.includes('zip'))) {
                     setTimeout(() => {
-                        alert("âš ï¸ PERINGATAN PENTING! âš ï¸\n\nSepertinya Anda menjalankan aplikasi ini LANGSUNG dari dalam file ZIP tanpa mengekstraknya terlebih dahulu.\n\nAkibatnya, Windows membuat folder sementara (Temp) yang baru setiap kali Anda membukanya, sehingga semua data yang Anda simpan akan SELALU HILANG saat Anda menutup browser!\n\nSOLUSI:\n1. Tutup browser ini.\n2. Klik Kanan pada file ZIP yang Anda unduh.\n3. Pilih 'Extract Here' (Ekstrak di sini) atau 'Extract All'.\n4. Buka file index.html dari folder hasil ekstraksi tersebut.\n\nDengan begitu, data Anda akan tersimpan secara permanen.");
+                        alert("⚠️ PERINGATAN PENTING! ⚠️\n\nSepertinya Anda menjalankan aplikasi ini LANGSUNG dari dalam file ZIP tanpa mengekstraknya terlebih dahulu.\n\nAkibatnya, Windows membuat folder sementara (Temp) yang baru setiap kali Anda membukanya, sehingga semua data yang Anda simpan akan SELALU HILANG saat Anda menutup browser!\n\nSOLUSI:\n1. Tutup browser ini.\n2. Klik Kanan pada file ZIP yang Anda unduh.\n3. Pilih 'Extract Here' (Ekstrak di sini) atau 'Extract All'.\n4. Buka file index.html dari folder hasil ekstraksi tersebut.\n\nDengan begitu, data Anda akan tersimpan secara permanen.");
                     }, 1000);
                 }
             };
@@ -18654,7 +18654,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             if (window.koreksiUpdateSemester) window.koreksiUpdateSemester();
             
             // Key format: JenisUjian_Mapel (tanpa semester agar tidak pernah desync)
-            // jenis_ujian sudah UNIK: STS 1, SAS 1, STS 2, SAT Ã¢â‚¬â€ tidak perlu semester sebagai prefix
+            // jenis_ujian sudah UNIK: STS 1, SAS 1, STS 2, SAT â€” tidak perlu semester sebagai prefix
             const jenSafe  = window.koreksiState.jenis_ujian.replace(/[^a-zA-Z0-9]/g, '_');
             const mapelSafe = window.koreksiState.mapel.replace(/[^a-zA-Z0-9]/g, '_');
             const key = jenSafe + '_' + mapelSafe;
@@ -19506,7 +19506,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 mapelList = defaultMapel.map(name => ({ id: name, nama: name }));
             }
 
-            // Siapkan struktur legerData Ã¢â‚¬â€ simpan nilai mentah (raw float) agar bisa toggle
+            // Siapkan struktur legerData â€” simpan nilai mentah (raw float) agar bisa toggle
             let legerData = students.map(s => ({ id: s.id, name: s.name, nilaiRaw: {}, total: 0, count: 0, average: 0, rank: 0 }));
 
             const rType = window.koreksiState.rekap_jenis;
@@ -19521,14 +19521,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 jenisList = [rType];
             }
 
-            // Ambil semua mapel Ã¢â‚¬â€ simpan nilai RAW (float, bukan dibulatkan dulu)
+            // Ambil semua mapel â€” simpan nilai RAW (float, bukan dibulatkan dulu)
             mapelList.forEach(m => {
                 legerData.forEach(sd => {
                     let totalRaw = 0;
                     let validCount = 0;
 
                     jenisList.forEach(jen => {
-                        // Gunakan format key baru: JenisUjian_Mapel (TANPA semester Ã¢â‚¬â€ sesuai initKoreksiDB)
+                        // Gunakan format key baru: JenisUjian_Mapel (TANPA semester â€” sesuai initKoreksiDB)
                         const jenSafe = jen.replace(/[^a-zA-Z0-9]/g, '_');
                         const mSafe   = m.nama.replace(/[^a-zA-Z0-9]/g, '_');
                         const key = jenSafe + '_' + mSafe;
