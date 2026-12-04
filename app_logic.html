@@ -211,7 +211,7 @@
         Object.defineProperty(window, 'db', { get: () => db });
 
         // ============================================================
-        // INDEXEDDB HELPER â€” Storage Utama (MWK_MainDB)
+        // INDEXEDDB HELPER Ã¢â‚¬â€ Storage Utama (MWK_MainDB)
         // LocalStorage hanya sebagai cadangan ringan.
         // ============================================================
         const MWK_IDB_NAME    = 'MWK_MainDB';
@@ -237,7 +237,7 @@
         function saveDB() {
             const jsonStr = JSON.stringify(db);
 
-            // UTAMA â€” Simpan ke IndexedDB (async, non-blocking, kapasitas besar)
+            // UTAMA Ã¢â‚¬â€ Simpan ke IndexedDB (async, non-blocking, kapasitas besar)
             // LocalStorage TIDAK lagi digunakan untuk data utama.
             _openMWKMainDB().then(idb => {
                 const tx = idb.transaction(MWK_IDB_STORE, 'readwrite');
@@ -1852,10 +1852,10 @@
                 if(sortedNames.length > 60) {
                     res.push(`... dan ${sortedNames.length - 60} lainnya`);
                     res.push(``);
-                    res.push(`👆 KLIK GRAFIK UNTUK DAFTAR LENGKAP`);
+                    res.push(`ðŸ‘† KLIK GRAFIK UNTUK DAFTAR LENGKAP`);
                 } else if(sortedNames.length > 0) {
                     res.push(``);
-                    res.push(`👆 Klik grafik untuk melihat lebih jelas`);
+                    res.push(`ðŸ‘† Klik grafik untuk melihat lebih jelas`);
                 }
                 return res;
             };
@@ -2274,7 +2274,7 @@
                                         const cur = dataKoreksi[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `↗️ Naik ${diff}` : diff < 0 ? `↘️ Turun ${Math.abs(diff)}` : `➡️ Tetap`;
+                                        return diff > 0 ? `â†—ï¸ Naik ${diff}` : diff < 0 ? `â†˜ï¸ Turun ${Math.abs(diff)}` : `âž¡ï¸ Tetap`;
                                     }
                                 }
                             }
@@ -2406,7 +2406,7 @@
                                         const cur = dataArr[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `↗️ Naik ${diff}` : diff < 0 ? `↘️ Turun ${Math.abs(diff)}` : `➡️ Tetap`;
+                                        return diff > 0 ? `â†—ï¸ Naik ${diff}` : diff < 0 ? `â†˜ï¸ Turun ${Math.abs(diff)}` : `âž¡ï¸ Tetap`;
                                     }
                                 }
                             }
@@ -7991,7 +7991,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                                     if (isHariLibur) {
                                         return `<tr><td colspan="11" class="text-center p-10 bg-gradient-to-br from-emerald-50 to-teal-50">
                                             <div class="flex flex-col items-center gap-3">
-                                                <div class="text-5xl">🎉</div>
+                                                <div class="text-5xl">ðŸŽ‰</div>
                                                 <p class="text-xl font-bold text-emerald-700">${namaHari} adalah hari libur Anda</p>
                                                 <p class="text-sm text-gray-500">Nikmati hari Anda, tidak ada jadwal mengajar hari ini.</p>
                                             </div>
@@ -8053,7 +8053,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             if(judul && deadline) {
                 const dateObj = new Date(deadline);
                 const deadlineStr = dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                const fullInfo = `📅 Deadline: <span class="font-bold text-red-600">${deadlineStr}</span>`;
+                const fullInfo = `ðŸ“… Deadline: <span class="font-bold text-red-600">${deadlineStr}</span>`;
                 
                 db.tugas.push({id: Date.now(), judul, info: fullInfo, status: "diberikan"});
                 saveDB();
@@ -8070,41 +8070,41 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             }
         };
         window.shareTugasWA = (judul, info) => {
-            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\n📚 *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏`;
+            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\nðŸ“š *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™`;
             
             // Auto repair jika database tersimpan mojibake
             if (db.pengaturan && db.pengaturan.pesan_wa) {
-                if (db.pengaturan.pesan_wa.includes('ðŸ') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
+                if (db.pengaturan.pesan_wa.includes('Ã°Å¸') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
                     db.pengaturan.pesan_wa = db.pengaturan.pesan_wa
-                        .replace(/ðŸ“š|dY"s/g, '📚')
-                        .replace(/ðŸ™\s?|dYT\?/g, '🙏')
-                        .replace(/ðŸ[^\s]*/g, '');
+                        .replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š')
+                        .replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™')
+                        .replace(/Ã°Å¸[^\s]*/g, '');
                     saveDB();
                 }
             }
 
             let template = db.pengaturan?.pesan_wa || defaultMsg;
-            template = template.replace(/ðŸ“š|dY"s/g, '📚').replace(/ðŸ™\s?|dYT\?/g, '🙏');
+            template = template.replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š').replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™');
             let pesan = template.replace(/\[tugas\]/gi, judul).replace(/\[deadline\]/gi, info);
             window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank');
         };
 
         window.openModalSettingWA = () => {
-            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\n📚 *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏`;
+            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\nðŸ“š *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™`;
             
             // Auto repair jika database tersimpan mojibake
             if (db.pengaturan && db.pengaturan.pesan_wa) {
-                if (db.pengaturan.pesan_wa.includes('ðŸ') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
+                if (db.pengaturan.pesan_wa.includes('Ã°Å¸') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
                     db.pengaturan.pesan_wa = db.pengaturan.pesan_wa
-                        .replace(/ðŸ“š|dY"s/g, '📚')
-                        .replace(/ðŸ™\s?|dYT\?/g, '🙏')
-                        .replace(/ðŸ[^\s]*/g, '');
+                        .replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š')
+                        .replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™')
+                        .replace(/Ã°Å¸[^\s]*/g, '');
                     saveDB();
                 }
             }
 
             let currentMsg = db.pengaturan?.pesan_wa || defaultMsg;
-            currentMsg = currentMsg.replace(/ðŸ“š|dY"s/g, '📚').replace(/ðŸ™\s?|dYT\?/g, '🙏');
+            currentMsg = currentMsg.replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š').replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™');
             
             const modal = document.createElement('div');
             modal.id = 'modal-setting-wa';
@@ -8124,7 +8124,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                         <div>
                             <div class="flex justify-between items-center mb-2">
                                 <label class="block text-sm font-bold text-gray-700">Template Pesan</label>
-                                <button type="button" onclick="document.getElementById('input-pesan-wa').value = \`Assalamualaikum wr. wb.\\n\\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\\n\\n📚 *[tugas]*\\n[deadline]\\n\\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏\`" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition"><i class="fas fa-undo"></i> Reset ke Default</button>
+                                <button type="button" onclick="document.getElementById('input-pesan-wa').value = \`Assalamualaikum wr. wb.\\n\\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\\n\\nðŸ“š *[tugas]*\\n[deadline]\\n\\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™\`" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition"><i class="fas fa-undo"></i> Reset ke Default</button>
                             </div>
                             <textarea id="input-pesan-wa" class="w-full border-2 border-gray-200 rounded-xl p-3 outline-none focus:border-green-500 bg-gray-50 focus:bg-white min-h-[200px] text-sm custom-scrollbar leading-relaxed">${currentMsg}</textarea>
                         </div>
@@ -8234,133 +8234,422 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
         }
 
         // --- Modul 6: Catatan Siswa ---
-        window.tambahCatatan = async () => {
-            let siswa = document.getElementById('input-catatan-siswa').value;
-            let jenis = document.getElementById('input-catatan-jenis').value;
-            let teks = await showPrompt("Tulis catatan anekdotal:");
-            if(teks && siswa) {
-                db.catatan.unshift({id: Date.now(), siswa, waktu: new Date().toLocaleDateString('id-ID'), jenis, teks});
-                saveDB(); navigateTo('catatan');
-            }
-        };
-        window.hapusCatatan = async (id) => {
-            if(await showConfirm("Hapus catatan ini?")) { db.catatan = db.catatan.filter(m => m.id !== id); saveDB(); navigateTo('catatan'); }
-        };
-        window.editCatatan = async (id) => {
-            let cat = db.catatan.find(c => c.id === id);
-            if (!cat) return;
-            let teks = await showPrompt("Edit catatan anekdotal:", cat.teks);
-            if(teks !== null && teks.trim() !== "") {
-                cat.teks = teks;
-                saveDB(); navigateTo('catatan');
+        window.catatanPage = window.catatanPage || 1;
+        window.catatanPerPage = window.catatanPerPage || 4;
+        window.catatanFilterSiswa = window.catatanFilterSiswa || '';
+        window.catatanEditId = window.catatanEditId || null;
+        window.catatanTemp = window.catatanTemp || { siswa: '', jenis: 'Prestasi', teks: '' };
+
+        const CATATAN_JENIS_META = {
+            'Prestasi': {
+                label: 'Prestasi',
+                icon: 'fa-star',
+                avatar: 'bg-green-100 text-green-600',
+                badge: 'bg-green-100 text-green-700',
+                activeBtn: 'border-green-500 bg-green-50 text-green-700 ring-2 ring-green-200'
+            },
+            'Pelanggaran': {
+                label: 'Pelanggaran',
+                icon: 'fa-exclamation-triangle',
+                avatar: 'bg-red-100 text-red-600',
+                badge: 'bg-red-100 text-red-700',
+                activeBtn: 'border-red-500 bg-red-50 text-red-700 ring-2 ring-red-200'
+            },
+            'Lain-lain': {
+                label: 'Lain-lain',
+                icon: 'fa-info-circle',
+                avatar: 'bg-blue-100 text-blue-600',
+                badge: 'bg-blue-100 text-blue-700',
+                activeBtn: 'border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200'
             }
         };
 
-        window.catatanPage = window.catatanPage || 1;
-        window.catatanFilterSiswa = window.catatanFilterSiswa || '';
+        const CATATAN_PRESETS = {
+            'Prestasi': [
+                'Aktif bertanya dan berdiskusi saat pembelajaran berlangsung.',
+                'Menyelesaikan tugas tepat waktu dengan hasil sangat baik.',
+                'Menunjukkan sikap kepemimpinan dan membantu teman di kelas.',
+                'Meraih nilai/hasil terbaik pada latihan atau evaluasi hari ini.'
+            ],
+            'Pelanggaran': [
+                'Datang terlambat masuk kelas tanpa keterangan.',
+                'Tidak mengerjakan tugas rumah (PR) yang telah diberikan.',
+                'Kurang fokus dan mengganggu teman saat kegiatan belajar.',
+                'Tidak mengenakan atribut seragam sesuai tata tertib sekolah.'
+            ],
+            'Lain-lain': [
+                'Perlu pendampingan tambahan pada materi yang sedang dipelajari.',
+                'Sudah dilakukan pembinaan atau konseling singkat dengan siswa.',
+                'Menunjukkan perkembangan sikap dan keaktifan yang lebih baik.',
+                'Izin meninggalkan pelajaran lebih awal atas sepengetahuan orang tua.'
+            ]
+        };
+
+        function escapeCatatanHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function syncCatatanDraftFromDom() {
+            const siswaEl = document.getElementById('input-catatan-siswa');
+            const jenisEl = document.getElementById('input-catatan-jenis');
+            const teksEl = document.getElementById('input-catatan-teks');
+            if (siswaEl) window.catatanTemp.siswa = siswaEl.value;
+            if (jenisEl) window.catatanTemp.jenis = jenisEl.value || 'Prestasi';
+            if (teksEl) window.catatanTemp.teks = teksEl.value;
+        }
+
+        window.setCatatanTempField = (field, val) => {
+            window.catatanTemp[field] = val;
+        };
+
+        window.setCatatanJenis = (jenis) => {
+            syncCatatanDraftFromDom();
+            window.catatanTemp.jenis = CATATAN_JENIS_META[jenis] ? jenis : 'Lain-lain';
+            navigateTo('catatan');
+        };
+
+        window.applyCatatanPreset = (teks) => {
+            if (!teks) return;
+            window.catatanTemp.teks = teks;
+            const teksEl = document.getElementById('input-catatan-teks');
+            if (teksEl) {
+                teksEl.value = teks;
+                teksEl.focus();
+            }
+        };
+
+        window.buatCatatanBaru = () => {
+            window.catatanEditId = null;
+            window.catatanTemp = {
+                siswa: window.catatanFilterSiswa || '',
+                jenis: 'Prestasi',
+                teks: ''
+            };
+            navigateTo('catatan');
+            setTimeout(() => {
+                const el = document.getElementById('input-catatan-siswa');
+                if (el) el.focus();
+            }, 40);
+        };
+
+        window.batalEditCatatan = () => {
+            window.catatanEditId = null;
+            window.catatanTemp = { siswa: '', jenis: 'Prestasi', teks: '' };
+            navigateTo('catatan');
+        };
+
+        window.tambahCatatan = async () => {
+            syncCatatanDraftFromDom();
+            const siswa = (window.catatanTemp.siswa || '').trim();
+            const jenis = window.catatanTemp.jenis || 'Lain-lain';
+            const teks = (window.catatanTemp.teks || '').trim();
+
+            if (!siswa) {
+                if (typeof window.showAlert === 'function') await window.showAlert('Silakan pilih siswa terlebih dahulu.');
+                else alert('Silakan pilih siswa terlebih dahulu.');
+                return;
+            }
+            if (!teks) {
+                if (typeof window.showAlert === 'function') await window.showAlert('Silakan pilih atau tulis isi catatan terlebih dahulu.');
+                else alert('Silakan pilih atau tulis isi catatan terlebih dahulu.');
+                return;
+            }
+
+            if (!Array.isArray(db.catatan)) db.catatan = [];
+
+            if (window.catatanEditId) {
+                const cat = db.catatan.find(c => c.id === window.catatanEditId);
+                if (cat) {
+                    cat.siswa = siswa;
+                    cat.jenis = jenis;
+                    cat.teks = teks;
+                }
+                window.catatanEditId = null;
+            } else {
+                db.catatan.unshift({
+                    id: Date.now(),
+                    siswa,
+                    waktu: new Date().toLocaleDateString('id-ID'),
+                    jenis,
+                    teks
+                });
+                window.catatanPage = 1;
+            }
+
+            window.catatanTemp = { siswa: '', jenis, teks: '' };
+            saveDB();
+            navigateTo('catatan');
+        };
+
+        window.hapusCatatan = async (id) => {
+            if (await showConfirm("Hapus catatan ini?")) {
+                db.catatan = (db.catatan || []).filter(m => m.id !== id);
+                if (window.catatanEditId === id) {
+                    window.catatanEditId = null;
+                    window.catatanTemp = { siswa: '', jenis: 'Prestasi', teks: '' };
+                }
+                saveDB();
+                navigateTo('catatan');
+            }
+        };
+
+        window.editCatatan = (id) => {
+            const cat = (db.catatan || []).find(c => c.id === id);
+            if (!cat) return;
+            window.catatanEditId = cat.id;
+            window.catatanTemp = {
+                siswa: cat.siswa || '',
+                jenis: CATATAN_JENIS_META[cat.jenis] ? cat.jenis : 'Lain-lain',
+                teks: cat.teks || ''
+            };
+            navigateTo('catatan');
+            setTimeout(() => {
+                const el = document.getElementById('input-catatan-teks');
+                if (el) {
+                    el.focus();
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 50);
+        };
 
         window.changeCatatanPage = (delta) => {
+            syncCatatanDraftFromDom();
             window.catatanPage += delta;
             navigateTo('catatan');
         };
 
+        window.setCatatanPerPage = (limit) => {
+            syncCatatanDraftFromDom();
+            window.catatanPerPage = limit === 'all' ? 'all' : (Number(limit) || 4);
+            window.catatanPage = 1;
+            navigateTo('catatan');
+        };
+
         window.setCatatanFilter = (val) => {
+            syncCatatanDraftFromDom();
             window.catatanFilterSiswa = val;
             window.catatanPage = 1;
             navigateTo('catatan');
         };
 
         function renderCatatan() {
-            let studentOptions = db.students.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-            let filterStudentOptions = db.students.map(s => `<option value="${s.name}" ${window.catatanFilterSiswa === s.name ? 'selected' : ''}>${s.name}</option>`).join('');
-            
-            let filteredCatatan = db.catatan;
+            const students = Array.isArray(db.students) ? db.students : [];
+            const allCatatan = Array.isArray(db.catatan) ? db.catatan : [];
+
+            const activeJenis = CATATAN_JENIS_META[window.catatanTemp.jenis] ? window.catatanTemp.jenis : 'Prestasi';
+            const selectedSiswa = window.catatanTemp.siswa || '';
+
+            const studentOptions = students.map(s => {
+                const nameEsc = escapeCatatanHtml(s.name);
+                return `<option value="${nameEsc}" ${selectedSiswa === s.name ? 'selected' : ''}>${nameEsc}</option>`;
+            }).join('');
+
+            const filterStudentOptions = students.map(s => {
+                const nameEsc = escapeCatatanHtml(s.name);
+                return `<option value="${nameEsc}" ${window.catatanFilterSiswa === s.name ? 'selected' : ''}>${nameEsc}</option>`;
+            }).join('');
+
+            const presetOptions = (CATATAN_PRESETS[activeJenis] || []).map(p => {
+                const pEsc = escapeCatatanHtml(p);
+                return `<option value="${pEsc}">${pEsc}</option>`;
+            }).join('');
+
+            const jenisButtonsHtml = Object.keys(CATATAN_JENIS_META).map(key => {
+                const meta = CATATAN_JENIS_META[key];
+                const isSelected = activeJenis === key;
+                const cls = isSelected
+                    ? meta.activeBtn
+                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+                return `
+                    <button type="button" onclick="window.setCatatanJenis('${key}')" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl border text-xs font-semibold transition ${cls}">
+                        <i class="fas ${meta.icon} text-sm"></i>
+                        <span>${meta.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            let filteredCatatan = allCatatan;
             if (window.catatanFilterSiswa) {
                 filteredCatatan = filteredCatatan.filter(c => c.siswa === window.catatanFilterSiswa);
             }
-            
-            const ITEMS_PER_PAGE = 10;
+
             const total = filteredCatatan.length;
-            const totalPages = Math.ceil(total / ITEMS_PER_PAGE) || 1;
-            
+            const limitMode = window.catatanPerPage === 'all' ? 'all' : (Number(window.catatanPerPage) || 4);
+            const perPage = limitMode === 'all' ? Math.max(total, 1) : limitMode;
+            const totalPages = limitMode === 'all' ? 1 : (Math.ceil(total / perPage) || 1);
+
             if (window.catatanPage < 1) window.catatanPage = 1;
             if (window.catatanPage > totalPages) window.catatanPage = totalPages;
-            
-            const pagedCatatan = filteredCatatan.slice((window.catatanPage - 1) * ITEMS_PER_PAGE, window.catatanPage * ITEMS_PER_PAGE);
-            
-            let list = pagedCatatan.map(c => {
-                let bg = 'bg-blue-100 text-blue-500';
-                let icon = 'fa-info-circle';
-                if (c.jenis === 'Pelanggaran') {
-                    bg = 'bg-red-100 text-red-500';
-                    icon = 'fa-exclamation-triangle';
-                } else if (c.jenis === 'Prestasi') {
-                    bg = 'bg-green-100 text-green-500';
-                    icon = 'fa-star';
-                }
-                
+
+            const startIdx = limitMode === 'all' ? 0 : (window.catatanPage - 1) * perPage;
+            const pagedCatatan = limitMode === 'all'
+                ? filteredCatatan
+                : filteredCatatan.slice(startIdx, startIdx + perPage);
+
+            const listHtml = pagedCatatan.map(c => {
+                const meta = CATATAN_JENIS_META[c.jenis] || CATATAN_JENIS_META['Lain-lain'];
                 return `
-                    <div class="flex gap-4 relative group">
-                        <div class="w-10 h-10 ${bg} rounded-full flex items-center justify-center shrink-0 shadow-sm"><i class="fas ${icon}"></i></div>
-                        <div class="flex-1 pr-14">
-                            <p class="text-sm text-gray-500 mb-1.5"><span class="font-bold text-gray-800">${c.siswa}</span> - <span class="text-xs">${c.waktu}</span></p>
-                            <p class="bg-gray-50 border border-gray-100 p-3 rounded-xl text-sm text-gray-700 leading-relaxed">${c.teks}</p>
+                    <div class="p-3.5 rounded-xl border border-gray-100 bg-gray-50/70 hover:bg-white hover:shadow-sm transition flex gap-3 items-start group relative">
+                        <div class="w-9 h-9 ${meta.avatar} rounded-xl flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+                            <i class="fas ${meta.icon} text-sm"></i>
                         </div>
-                        <div class="absolute top-0 right-0 flex gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onclick="editCatatan(${c.id})" class="w-8 h-8 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 hover:text-blue-700 flex items-center justify-center transition" title="Edit"><i class="fas fa-edit"></i></button>
-                            <button onclick="hapusCatatan(${c.id})" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 hover:text-red-700 flex items-center justify-center transition" title="Hapus"><i class="fas fa-trash"></i></button>
+                        <div class="flex-1 min-w-0 pr-16">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="font-bold text-gray-800 text-sm truncate">${escapeCatatanHtml(c.siswa)}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${meta.badge}">${meta.label}</span>
+                                <span class="text-[11px] text-gray-400">â€¢ ${escapeCatatanHtml(c.waktu || '')}</span>
+                            </div>
+                            <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words">${escapeCatatanHtml(c.teks)}</p>
+                        </div>
+                        <div class="absolute top-3 right-3 flex gap-1 opacity-100 sm:opacity-70 group-hover:opacity-100 transition-opacity">
+                            <button type="button" onclick="window.editCatatan(${c.id})" class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition" title="Edit Catatan"><i class="fas fa-edit text-xs"></i></button>
+                            <button type="button" onclick="window.hapusCatatan(${c.id})" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition" title="Hapus Catatan"><i class="fas fa-trash text-xs"></i></button>
                         </div>
                     </div>
                 `;
             }).join('');
-            
+
+            const viewLimitButtons = [
+                { val: 4, label: '4' },
+                { val: 10, label: '10' },
+                { val: 30, label: '30' },
+                { val: 'all', label: 'Semua' }
+            ].map(opt => {
+                const isActive = limitMode === opt.val;
+                return `
+                    <button type="button" onclick="window.setCatatanPerPage('${opt.val}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${isActive ? 'bg-blue-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">
+                        ${opt.label}
+                    </button>
+                `;
+            }).join('');
+
             let paginationHtml = '';
-            if (totalPages > 1) {
+            if (limitMode !== 'all' && totalPages > 1) {
                 paginationHtml = `
-                    <div class="flex justify-between items-center mt-6 pt-4 border-t border-gray-100">
-                        <button ${window.catatanPage === 1 ? 'disabled class="px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-400 cursor-not-allowed"' : `onclick="window.changeCatatanPage(-1)" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition"`}>
+                    <div class="flex justify-between items-center mt-5 pt-4 border-t border-gray-100">
+                        <button type="button" ${window.catatanPage === 1 ? 'disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-400 cursor-not-allowed"' : `onclick="window.changeCatatanPage(-1)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition"`}>
                             <i class="fas fa-chevron-left mr-1"></i> Prev
                         </button>
-                        <span class="text-sm text-gray-600 font-medium">Halaman ${window.catatanPage} dari ${totalPages}</span>
-                        <button ${window.catatanPage === totalPages ? 'disabled class="px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-400 cursor-not-allowed"' : `onclick="window.changeCatatanPage(1)" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition"`}>
+                        <span class="text-xs text-gray-600 font-medium">Halaman ${window.catatanPage} dari ${totalPages}</span>
+                        <button type="button" ${window.catatanPage === totalPages ? 'disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-400 cursor-not-allowed"' : `onclick="window.changeCatatanPage(1)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition"`}>
                             Next <i class="fas fa-chevron-right ml-1"></i>
                         </button>
                     </div>
                 `;
             }
 
+            const isEditing = Boolean(window.catatanEditId);
+            const formTitle = isEditing ? 'Edit Catatan Siswa' : 'Buat Catatan Baru';
+            const formIcon = isEditing ? 'fa-edit text-amber-500' : 'fa-plus-circle text-blue-600';
+            const submitLabel = isEditing ? 'Simpan Perubahan' : 'Simpan Catatan';
+            const submitIcon = isEditing ? 'fa-save' : 'fa-paper-plane';
+
             return `
-                <div class="max-w-3xl mx-auto bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 rounded-2xl overflow-hidden">
-                    <div class="p-5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100">
-                        <div class="flex flex-col sm:flex-row gap-3 w-full">
-                            <select id="input-catatan-siswa" class="border border-white/60 bg-white/80 p-2.5 rounded-xl flex-1 focus:ring-2 focus:ring-blue-500 outline-none text-sm shadow-sm transition">
-                                ${studentOptions || '<option value="">Belum ada data siswa</option>'}
-                            </select>
-                            <div class="flex gap-3">
-                                <select id="input-catatan-jenis" class="border border-white/60 bg-white/80 p-2.5 rounded-xl flex-1 sm:w-36 focus:ring-2 focus:ring-blue-500 outline-none text-sm shadow-sm transition">
-                                    <option value="Pelanggaran">Pelanggaran</option>
-                                    <option value="Prestasi">Prestasi</option>
-                                    <option value="Lain-lain">Lain-lain</option>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                    <!-- Kiri (50%): Buat Catatan Baru / Edit -->
+                    <div class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden lg:sticky lg:top-6">
+                        <div class="px-5 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center">
+                                    <i class="fas ${formIcon} text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-800 text-base leading-tight">${formTitle}</h3>
+                                    <p class="text-xs text-gray-500">Pilih siswa, pilih jenis/template catatan, lalu simpan</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="window.buatCatatanBaru()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-600 hover:bg-blue-600 hover:text-white text-xs font-semibold transition shadow-2xs shrink-0" title="Reset form untuk buat catatan baru">
+                                <i class="fas fa-plus-circle"></i>
+                                <span>Baru</span>
+                            </button>
+                        </div>
+
+                        <div class="p-5 space-y-4">
+                            <div>
+                                <label for="input-catatan-siswa" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+                                    <i class="fas fa-user-graduate text-blue-500 mr-1.5"></i> Pilih Siswa
+                                </label>
+                                <select id="input-catatan-siswa" onchange="window.setCatatanTempField('siswa', this.value)" class="w-full border border-gray-200 bg-gray-50/70 p-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none text-sm text-gray-700 transition">
+                                    <option value="">-- Pilih Siswa --</option>
+                                    ${studentOptions || '<option value="" disabled>Belum ada data siswa</option>'}
                                 </select>
-                                <button onclick="tambahCatatan()" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl hover:bg-blue-700 transition shadow-md shadow-blue-500/20 font-medium text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0"><i class="fas fa-paper-plane"></i> Kirim</button>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+                                    <i class="fas fa-tags text-indigo-500 mr-1.5"></i> Pilih Catatan (Kategori & Template)
+                                </label>
+                                <input type="hidden" id="input-catatan-jenis" value="${activeJenis}">
+                                <div class="grid grid-cols-3 gap-2 mb-2.5">
+                                    ${jenisButtonsHtml}
+                                </div>
+                                <select id="input-catatan-preset" onchange="window.applyCatatanPreset(this.value)" class="w-full border border-gray-200 bg-gray-50/70 p-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none text-sm text-gray-700 transition">
+                                    <option value="">-- Pilih Template Catatan Cepat (Opsional) --</option>
+                                    ${presetOptions}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="input-catatan-teks" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+                                    <i class="fas fa-comment-dots text-emerald-500 mr-1.5"></i> Isi Catatan Siswa
+                                </label>
+                                <textarea id="input-catatan-teks" rows="4" oninput="window.setCatatanTempField('teks', this.value)" class="w-full border border-gray-200 bg-gray-50/70 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none resize-none text-sm text-gray-700 leading-relaxed custom-scrollbar transition" placeholder="Tulis catatan anekdotal atau pilih dari template di atas...">${escapeCatatanHtml(window.catatanTemp.teks || '')}</textarea>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                                <button type="button" onclick="window.tambahCatatan()" class="flex-1 bg-blue-600 text-white px-5 py-2.5 rounded-xl hover:bg-blue-700 transition shadow-md shadow-blue-500/20 font-semibold text-sm flex items-center justify-center gap-2">
+                                    <i class="fas ${submitIcon}"></i>
+                                    <span>${submitLabel}</span>
+                                </button>
+                                ${isEditing ? `
+                                    <button type="button" onclick="window.batalEditCatatan()" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition">
+                                        <i class="fas fa-times"></i>
+                                        <span>Batal</span>
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
                     </div>
-                    <div class="p-6">
-                        <div class="mb-5 flex items-center justify-between border-b pb-3">
-                            <h3 class="font-bold text-gray-700 text-lg">Daftar Catatan</h3>
-                            <div class="flex items-center gap-2">
-                                <label class="text-sm text-gray-500 font-medium hidden sm:block"><i class="fas fa-filter"></i> Filter:</label>
-                                <select onchange="window.setCatatanFilter(this.value)" class="border border-gray-300 p-1.5 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none text-sm w-40 sm:w-48 shadow-sm">
-                                    <option value="">Semua Siswa</option>
-                                    ${filterStudentOptions}
-                                </select>
+
+                    <!-- Kanan (50%): Daftar Catatan Terbaru -->
+                    <div class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+                        <div class="p-5 border-b border-gray-100 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-bold text-gray-800 text-base flex items-center gap-2">
+                                    <i class="fas fa-list-ul text-indigo-500"></i>
+                                    <span>Daftar Catatan Terbaru</span>
+                                </h3>
+                                <span class="bg-indigo-50 text-indigo-700 text-xs px-2.5 py-1 rounded-full font-bold">
+                                    Menampilkan ${pagedCatatan.length} dari ${total}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                                <div class="flex items-center gap-2 flex-1 min-w-0">
+                                    <span class="text-xs text-gray-500 font-medium shrink-0"><i class="fas fa-filter mr-1"></i>Siswa:</span>
+                                    <select onchange="window.setCatatanFilter(this.value)" class="border border-gray-200 p-1.5 rounded-lg bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none text-xs text-gray-700 flex-1 min-w-0">
+                                        <option value="">Semua Siswa</option>
+                                        ${filterStudentOptions}
+                                    </select>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="text-xs text-gray-500 font-medium mr-0.5"><i class="fas fa-eye mr-1"></i>Lihat:</span>
+                                    ${viewLimitButtons}
+                                </div>
                             </div>
                         </div>
-                        <div class="space-y-6">
-                            ${list || '<p class="text-center text-gray-500 italic py-4">Belum ada catatan.</p>'}
+
+                        <div class="p-5">
+                            <div class="space-y-3">
+                                ${listHtml || '<div class="text-center text-gray-400 italic py-10 border-2 border-dashed border-gray-200 rounded-xl text-sm">Belum ada catatan siswa.</div>'}
+                            </div>
+                            ${paginationHtml}
                         </div>
-                        ${paginationHtml}
                     </div>
                 </div>
             `;
@@ -14250,7 +14539,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs overflow-hidden transform scale-100 transition-all border border-slate-100">
                     <div class="p-6 text-center">
                         <div class="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
-                            ${iconHtml || '<span class="text-4xl">🤔</span>'}
+                            ${iconHtml || '<span class="text-4xl">ðŸ¤”</span>'}
                         </div>
                         <h3 class="text-xl font-black text-slate-800 mb-2">Konfirmasi</h3>
                         <p class="text-slate-600 text-sm mb-6 leading-relaxed">${message}</p>
@@ -14983,7 +15272,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.bayarSemuaKas = (dateStr) => {
             window.showModernConfirm(
                 "Gas auto-lunasin uang kas sekelas buat tanggal ini?",
-                '<span class="text-5xl">💸</span>',
+                '<span class="text-5xl">ðŸ’¸</span>',
                 () => {
                     const nom = db.kas_kelas.nominal;
                     db.students.forEach(s => {
@@ -15038,7 +15327,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.hapusPengeluaranKas = (id) => {
             window.showModernConfirm(
                 "Yakin mau menghapus riwayat pengeluaran kas ini?",
-                '<span class="text-4xl">🗑️</span>',
+                '<span class="text-4xl">ðŸ—‘ï¸</span>',
                 () => {
                     db.kas_kelas.pengeluaran = db.kas_kelas.pengeluaran.filter(p => p.id !== id);
                     saveDB();
@@ -15106,7 +15395,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.hapusPemasukanKas = (id) => {
             window.showModernConfirm(
                 "Yakin mau menghapus riwayat pemasukan ini?",
-                '<span class="text-4xl">🗑️</span>',
+                '<span class="text-4xl">ðŸ—‘ï¸</span>',
                 () => {
                     db.kas_kelas.pemasukan_lain = db.kas_kelas.pemasukan_lain.filter(p => p.id !== id);
                     saveDB();
@@ -16734,7 +17023,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             // -------------------------------------------------------
             // LANGKAH 1: Baca dari IndexedDB UTAMA (MWK_MainDB)
-            //            â†’ Sumber data paling andal & kapasitas besar
+            //            Ã¢â€ â€™ Sumber data paling andal & kapasitas besar
             // -------------------------------------------------------
             try {
                 dbJson = await _openMWKMainDB().then(idb => new Promise((resolve, reject) => {
@@ -16750,7 +17039,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             // -------------------------------------------------------
             // LANGKAH 2: Fallback ke LocalStorage
-            //            â†’ Bisa berisi data lama atau data kecil
+            //            Ã¢â€ â€™ Bisa berisi data lama atau data kecil
             // -------------------------------------------------------
             if (!dbJson) {
                 dbJson = localStorage.getItem(DB_KEY);
@@ -16920,7 +17209,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 const currentUrl = window.location.href.toLowerCase();
                 if (currentUrl.startsWith('file:///') && (currentUrl.includes('/temp/') || currentUrl.includes('/appdata/local/temp/') || currentUrl.includes('rar$') || currentUrl.includes('zip'))) {
                     setTimeout(() => {
-                        alert("⚠️ PERINGATAN PENTING! ⚠️\n\nSepertinya Anda menjalankan aplikasi ini LANGSUNG dari dalam file ZIP tanpa mengekstraknya terlebih dahulu.\n\nAkibatnya, Windows membuat folder sementara (Temp) yang baru setiap kali Anda membukanya, sehingga semua data yang Anda simpan akan SELALU HILANG saat Anda menutup browser!\n\nSOLUSI:\n1. Tutup browser ini.\n2. Klik Kanan pada file ZIP yang Anda unduh.\n3. Pilih 'Extract Here' (Ekstrak di sini) atau 'Extract All'.\n4. Buka file index.html dari folder hasil ekstraksi tersebut.\n\nDengan begitu, data Anda akan tersimpan secara permanen.");
+                        alert("âš ï¸ PERINGATAN PENTING! âš ï¸\n\nSepertinya Anda menjalankan aplikasi ini LANGSUNG dari dalam file ZIP tanpa mengekstraknya terlebih dahulu.\n\nAkibatnya, Windows membuat folder sementara (Temp) yang baru setiap kali Anda membukanya, sehingga semua data yang Anda simpan akan SELALU HILANG saat Anda menutup browser!\n\nSOLUSI:\n1. Tutup browser ini.\n2. Klik Kanan pada file ZIP yang Anda unduh.\n3. Pilih 'Extract Here' (Ekstrak di sini) atau 'Extract All'.\n4. Buka file index.html dari folder hasil ekstraksi tersebut.\n\nDengan begitu, data Anda akan tersimpan secara permanen.");
                     }, 1000);
                 }
             };
@@ -18654,7 +18943,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             if (window.koreksiUpdateSemester) window.koreksiUpdateSemester();
             
             // Key format: JenisUjian_Mapel (tanpa semester agar tidak pernah desync)
-            // jenis_ujian sudah UNIK: STS 1, SAS 1, STS 2, SAT â€” tidak perlu semester sebagai prefix
+            // jenis_ujian sudah UNIK: STS 1, SAS 1, STS 2, SAT Ã¢â‚¬â€ tidak perlu semester sebagai prefix
             const jenSafe  = window.koreksiState.jenis_ujian.replace(/[^a-zA-Z0-9]/g, '_');
             const mapelSafe = window.koreksiState.mapel.replace(/[^a-zA-Z0-9]/g, '_');
             const key = jenSafe + '_' + mapelSafe;
@@ -19506,7 +19795,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 mapelList = defaultMapel.map(name => ({ id: name, nama: name }));
             }
 
-            // Siapkan struktur legerData â€” simpan nilai mentah (raw float) agar bisa toggle
+            // Siapkan struktur legerData Ã¢â‚¬â€ simpan nilai mentah (raw float) agar bisa toggle
             let legerData = students.map(s => ({ id: s.id, name: s.name, nilaiRaw: {}, total: 0, count: 0, average: 0, rank: 0 }));
 
             const rType = window.koreksiState.rekap_jenis;
@@ -19521,14 +19810,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 jenisList = [rType];
             }
 
-            // Ambil semua mapel â€” simpan nilai RAW (float, bukan dibulatkan dulu)
+            // Ambil semua mapel Ã¢â‚¬â€ simpan nilai RAW (float, bukan dibulatkan dulu)
             mapelList.forEach(m => {
                 legerData.forEach(sd => {
                     let totalRaw = 0;
                     let validCount = 0;
 
                     jenisList.forEach(jen => {
-                        // Gunakan format key baru: JenisUjian_Mapel (TANPA semester â€” sesuai initKoreksiDB)
+                        // Gunakan format key baru: JenisUjian_Mapel (TANPA semester Ã¢â‚¬â€ sesuai initKoreksiDB)
                         const jenSafe = jen.replace(/[^a-zA-Z0-9]/g, '_');
                         const mSafe   = m.nama.replace(/[^a-zA-Z0-9]/g, '_');
                         const key = jenSafe + '_' + mSafe;
