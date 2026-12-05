@@ -211,7 +211,7 @@
         Object.defineProperty(window, 'db', { get: () => db });
 
         // ============================================================
-        // INDEXEDDB HELPER Ã¢â‚¬â€ Storage Utama (MWK_MainDB)
+        // INDEXEDDB HELPER â€” Storage Utama (MWK_MainDB)
         // LocalStorage hanya sebagai cadangan ringan.
         // ============================================================
         const MWK_IDB_NAME    = 'MWK_MainDB';
@@ -237,7 +237,7 @@
         function saveDB() {
             const jsonStr = JSON.stringify(db);
 
-            // UTAMA Ã¢â‚¬â€ Simpan ke IndexedDB (async, non-blocking, kapasitas besar)
+            // UTAMA â€” Simpan ke IndexedDB (async, non-blocking, kapasitas besar)
             // LocalStorage TIDAK lagi digunakan untuk data utama.
             _openMWKMainDB().then(idb => {
                 const tx = idb.transaction(MWK_IDB_STORE, 'readwrite');
@@ -1852,10 +1852,10 @@
                 if(sortedNames.length > 60) {
                     res.push(`... dan ${sortedNames.length - 60} lainnya`);
                     res.push(``);
-                    res.push(`ðŸ‘† KLIK GRAFIK UNTUK DAFTAR LENGKAP`);
+                    res.push(`👆 KLIK GRAFIK UNTUK DAFTAR LENGKAP`);
                 } else if(sortedNames.length > 0) {
                     res.push(``);
-                    res.push(`ðŸ‘† Klik grafik untuk melihat lebih jelas`);
+                    res.push(`👆 Klik grafik untuk melihat lebih jelas`);
                 }
                 return res;
             };
@@ -2274,7 +2274,7 @@
                                         const cur = dataKoreksi[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `â†—ï¸ Naik ${diff}` : diff < 0 ? `â†˜ï¸ Turun ${Math.abs(diff)}` : `âž¡ï¸ Tetap`;
+                                        return diff > 0 ? `↗️ Naik ${diff}` : diff < 0 ? `↘️ Turun ${Math.abs(diff)}` : `➡️ Tetap`;
                                     }
                                 }
                             }
@@ -2406,7 +2406,7 @@
                                         const cur = dataArr[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `â†—ï¸ Naik ${diff}` : diff < 0 ? `â†˜ï¸ Turun ${Math.abs(diff)}` : `âž¡ï¸ Tetap`;
+                                        return diff > 0 ? `↗️ Naik ${diff}` : diff < 0 ? `↘️ Turun ${Math.abs(diff)}` : `➡️ Tetap`;
                                     }
                                 }
                             }
@@ -7991,7 +7991,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                                     if (isHariLibur) {
                                         return `<tr><td colspan="11" class="text-center p-10 bg-gradient-to-br from-emerald-50 to-teal-50">
                                             <div class="flex flex-col items-center gap-3">
-                                                <div class="text-5xl">ðŸŽ‰</div>
+                                                <div class="text-5xl">&#127881;</div>
                                                 <p class="text-xl font-bold text-emerald-700">${namaHari} adalah hari libur Anda</p>
                                                 <p class="text-sm text-gray-500">Nikmati hari Anda, tidak ada jadwal mengajar hari ini.</p>
                                             </div>
@@ -8053,7 +8053,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             if(judul && deadline) {
                 const dateObj = new Date(deadline);
                 const deadlineStr = dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                const fullInfo = `ðŸ“… Deadline: <span class="font-bold text-red-600">${deadlineStr}</span>`;
+                const fullInfo = `📅 Deadline: <span class="font-bold text-red-600">${deadlineStr}</span>`;
                 
                 db.tugas.push({id: Date.now(), judul, info: fullInfo, status: "diberikan"});
                 saveDB();
@@ -8070,41 +8070,41 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             }
         };
         window.shareTugasWA = (judul, info) => {
-            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\nðŸ“š *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™`;
+            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\n📚 *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏`;
             
             // Auto repair jika database tersimpan mojibake
             if (db.pengaturan && db.pengaturan.pesan_wa) {
-                if (db.pengaturan.pesan_wa.includes('Ã°Å¸') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
+                if (db.pengaturan.pesan_wa.includes('ðŸ') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
                     db.pengaturan.pesan_wa = db.pengaturan.pesan_wa
-                        .replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š')
-                        .replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™')
-                        .replace(/Ã°Å¸[^\s]*/g, '');
+                        .replace(/ðŸ“š|dY"s/g, '📚')
+                        .replace(/ðŸ™\s?|dYT\?/g, '🙏')
+                        .replace(/ðŸ[^\s]*/g, '');
                     saveDB();
                 }
             }
 
             let template = db.pengaturan?.pesan_wa || defaultMsg;
-            template = template.replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š').replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™');
+            template = template.replace(/ðŸ“š|dY"s/g, '📚').replace(/ðŸ™\s?|dYT\?/g, '🙏');
             let pesan = template.replace(/\[tugas\]/gi, judul).replace(/\[deadline\]/gi, info);
             window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank');
         };
 
         window.openModalSettingWA = () => {
-            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\nðŸ“š *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™`;
+            const defaultMsg = `Assalamualaikum wr. wb.\n\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\n\n📚 *[tugas]*\n[deadline]\n\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏`;
             
             // Auto repair jika database tersimpan mojibake
             if (db.pengaturan && db.pengaturan.pesan_wa) {
-                if (db.pengaturan.pesan_wa.includes('Ã°Å¸') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
+                if (db.pengaturan.pesan_wa.includes('ðŸ') || db.pengaturan.pesan_wa.includes('dY"') || db.pengaturan.pesan_wa.includes('dYT')) {
                     db.pengaturan.pesan_wa = db.pengaturan.pesan_wa
-                        .replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š')
-                        .replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™')
-                        .replace(/Ã°Å¸[^\s]*/g, '');
+                        .replace(/ðŸ“š|dY"s/g, '📚')
+                        .replace(/ðŸ™\s?|dYT\?/g, '🙏')
+                        .replace(/ðŸ[^\s]*/g, '');
                     saveDB();
                 }
             }
 
             let currentMsg = db.pengaturan?.pesan_wa || defaultMsg;
-            currentMsg = currentMsg.replace(/Ã°Å¸â€œÅ¡|dY"s/g, 'ðŸ“š').replace(/Ã°Å¸â„¢\s?|dYT\?/g, 'ðŸ™');
+            currentMsg = currentMsg.replace(/ðŸ“š|dY"s/g, '📚').replace(/ðŸ™\s?|dYT\?/g, '🙏');
             
             const modal = document.createElement('div');
             modal.id = 'modal-setting-wa';
@@ -8124,7 +8124,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                         <div>
                             <div class="flex justify-between items-center mb-2">
                                 <label class="block text-sm font-bold text-gray-700">Template Pesan</label>
-                                <button type="button" onclick="document.getElementById('input-pesan-wa').value = \`Assalamualaikum wr. wb.\\n\\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\\n\\nðŸ“š *[tugas]*\\n[deadline]\\n\\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. ðŸ™\`" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition"><i class="fas fa-undo"></i> Reset ke Default</button>
+                                <button type="button" onclick="document.getElementById('input-pesan-wa').value = \`Assalamualaikum wr. wb.\\n\\nBapak/Ibu wali murid yang kami hormati, mengingatkan kembali untuk tugas anak-anak kita:\\n\\n📚 *[tugas]*\\n[deadline]\\n\\nMohon bimbingannya di rumah agar ananda dapat menyelesaikan tugas ini dengan baik. Terima kasih banyak atas perhatian dan kerja samanya. 🙏\`" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition"><i class="fas fa-undo"></i> Reset ke Default</button>
                             </div>
                             <textarea id="input-pesan-wa" class="w-full border-2 border-gray-200 rounded-xl p-3 outline-none focus:border-green-500 bg-gray-50 focus:bg-white min-h-[200px] text-sm custom-scrollbar leading-relaxed">${currentMsg}</textarea>
                         </div>
@@ -8233,10 +8233,183 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             `;
         }
 
+        // --- Helper Bersama: Escape HTML, Filter Tanggal (Harian / 1 Bulan), & Export PDF ---
+        function escapeCatatanHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function parseRecordDateYMD(rawDate, fallbackId) {
+            const raw = String(rawDate || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+            const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (slashMatch) {
+                const [, d, m, y] = slashMatch;
+                return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+            }
+            const dashMatch = raw.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+            if (dashMatch) {
+                const [, d, m, y] = dashMatch;
+                return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+            }
+            const numId = Number(fallbackId);
+            if (Number.isFinite(numId) && numId > 946684800000) {
+                const dt = new Date(numId);
+                if (!isNaN(dt)) return dt.toLocaleDateString('en-CA');
+            }
+            return '';
+        }
+
+        function matchesPeriodFilter(ymd, mode, dateVal, monthVal) {
+            if (mode === 'all' || !mode) return true;
+            if (!ymd) return false;
+            if (mode === 'daily') return ymd === dateVal;
+            if (mode === 'monthly') return ymd.slice(0, 7) === monthVal;
+            return true;
+        }
+
+        function formatPeriodFilterLabel(mode, dateVal, monthVal) {
+            if (mode === 'daily' && dateVal) {
+                const d = new Date(dateVal + 'T00:00:00');
+                return !isNaN(d)
+                    ? 'Harian: ' + d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+                    : 'Harian: ' + dateVal;
+            }
+            if (mode === 'monthly' && monthVal) {
+                const d = new Date(monthVal + '-01T00:00:00');
+                return !isNaN(d)
+                    ? 'Bulan: ' + d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+                    : 'Bulan: ' + monthVal;
+            }
+            return 'Semua Periode';
+        }
+
+        function renderPeriodFilterControls({ mode, dateVal, monthVal, onModeFn, onValueFn }) {
+            const buttons = [
+                { id: 'all', label: 'Semua' },
+                { id: 'daily', label: 'Harian' },
+                { id: 'monthly', label: '1 Bulan' }
+            ].map(b => {
+                const active = mode === b.id;
+                return `<button type="button" onclick="${onModeFn}('${b.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">${b.label}</button>`;
+            }).join('');
+
+            let pickerHtml = '';
+            if (mode === 'daily') {
+                pickerHtml = `<input type="date" value="${escapeCatatanHtml(dateVal)}" onchange="${onValueFn}(this.value)" class="border border-gray-200 px-2 py-1 rounded-lg bg-white text-xs text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">`;
+            } else if (mode === 'monthly') {
+                pickerHtml = `<input type="month" value="${escapeCatatanHtml(monthVal)}" onchange="${onValueFn}(this.value)" class="border border-gray-200 px-2 py-1 rounded-lg bg-white text-xs text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">`;
+            }
+
+            return `
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs text-gray-500 font-medium mr-0.5"><i class="fas fa-calendar-alt mr-1"></i>Periode:</span>
+                    ${buttons}
+                    ${pickerHtml}
+                </div>
+            `;
+        }
+
+        async function exportReportHtmlToPdf({ title, subtitleLines, headers, rows, fileName, emptyMessage }) {
+            if (!rows || rows.length === 0) {
+                if (typeof window.showAlert === 'function') await window.showAlert(emptyMessage || 'Tidak ada data untuk diunduh.');
+                else alert(emptyMessage || 'Tidak ada data untuk diunduh.');
+                return;
+            }
+
+            const loading = typeof window.showLoading === 'function'
+                ? window.showLoading('Menyiapkan dokumen PDF...')
+                : null;
+
+            try {
+                if (typeof html2pdf === 'undefined') {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.appendChild(script);
+                    });
+                }
+
+                const cfg = (db && db.pengaturan) ? db.pengaturan : {};
+                const u = window.currentUser || {};
+                const sekolah = escapeCatatanHtml(cfg.sekolah || u.sekolah || 'Sekolah');
+                const npsn = escapeCatatanHtml(cfg.npsn || u.npsn || '-');
+                const guru = escapeCatatanHtml(cfg.nama || u.nama || 'Wali Kelas');
+                const nip = escapeCatatanHtml(cfg.nip || '-');
+                const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+                const thHtml = headers.map((h, i) => {
+                    const widthStyle = i === 0 ? 'width:36px;text-align:center;' : 'text-align:left;';
+                    return `<th style="border:1px solid #cbd5e1;padding:7px 8px;background:#1e3a8a;color:#ffffff;font-size:11px;${widthStyle}">${escapeCatatanHtml(h)}</th>`;
+                }).join('');
+
+                const trHtml = rows.map((cols, idx) => {
+                    const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+                    const tds = cols.map((cell, ci) => {
+                        const align = ci === 0 ? 'text-align:center;' : 'text-align:left;';
+                        return `<td style="border:1px solid #cbd5e1;padding:6px 8px;font-size:11px;vertical-align:top;line-height:1.45;${align}">${cell}</td>`;
+                    }).join('');
+                    return `<tr style="background:${bg};page-break-inside:avoid;">${tds}</tr>`;
+                }).join('');
+
+                const subHtml = (subtitleLines || [])
+                    .filter(Boolean)
+                    .map(line => `<div style="font-size:11px;color:#334155;margin-top:2px;">${escapeCatatanHtml(line)}</div>`)
+                    .join('');
+
+                const container = document.createElement('div');
+                container.innerHTML = `
+                    <div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;padding:6px;">
+                        <div style="border-bottom:2px solid #1e3a8a;padding-bottom:8px;margin-bottom:12px;">
+                            <div style="font-size:15px;font-weight:bold;color:#1e3a8a;text-transform:uppercase;">${escapeCatatanHtml(title)}</div>
+                            <div style="font-size:12px;font-weight:bold;color:#1e293b;margin-top:2px;">${sekolah} (NPSN: ${npsn})</div>
+                            ${subHtml}
+                        </div>
+                        <table style="width:100%;border-collapse:collapse;">
+                            <thead><tr>${thHtml}</tr></thead>
+                            <tbody>${trHtml}</tbody>
+                        </table>
+                        <div style="margin-top:24px;display:flex;justify-content:flex-end;page-break-inside:avoid;">
+                            <div style="width:220px;text-align:center;font-size:11px;color:#1e293b;">
+                                <div>${tglCetak}</div>
+                                <div style="margin-bottom:46px;">Wali Kelas,</div>
+                                <div style="font-weight:bold;text-decoration:underline;">${guru}</div>
+                                <div>NIP. ${nip}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                await html2pdf().set({
+                    margin: [10, 10, 12, 10],
+                    filename: fileName,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                }).from(container).save();
+
+                if (loading) loading.close();
+            } catch (err) {
+                console.error('Export PDF error:', err);
+                if (loading) loading.close();
+                if (typeof window.showAlert === 'function') await window.showAlert('Gagal membuat PDF. Pastikan koneksi internet tersedia atau coba muat ulang halaman.');
+                else alert('Gagal membuat PDF.');
+            }
+        }
+
         // --- Modul 6: Catatan Siswa ---
         window.catatanPage = window.catatanPage || 1;
         window.catatanPerPage = window.catatanPerPage || 4;
         window.catatanFilterSiswa = window.catatanFilterSiswa || '';
+        window.catatanDateMode = window.catatanDateMode || 'all';
+        window.catatanDateValue = window.catatanDateValue || new Date().toLocaleDateString('en-CA');
+        window.catatanMonthValue = window.catatanMonthValue || new Date().toLocaleDateString('en-CA').slice(0, 7);
         window.catatanEditId = window.catatanEditId || null;
         window.catatanTemp = window.catatanTemp || { siswa: '', jenis: 'Prestasi', teks: '' };
 
@@ -8285,15 +8458,6 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             ]
         };
 
-        function escapeCatatanHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
         function syncCatatanDraftFromDom() {
             const siswaEl = document.getElementById('input-catatan-siswa');
             const jenisEl = document.getElementById('input-catatan-jenis');
@@ -8301,6 +8465,20 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             if (siswaEl) window.catatanTemp.siswa = siswaEl.value;
             if (jenisEl) window.catatanTemp.jenis = jenisEl.value || 'Prestasi';
             if (teksEl) window.catatanTemp.teks = teksEl.value;
+        }
+
+        function getFilteredCatatanList() {
+            let list = Array.isArray(db.catatan) ? db.catatan : [];
+            if (window.catatanFilterSiswa) {
+                list = list.filter(c => c.siswa === window.catatanFilterSiswa);
+            }
+            if (window.catatanDateMode && window.catatanDateMode !== 'all') {
+                list = list.filter(c => {
+                    const ymd = parseRecordDateYMD(c.tanggal || c.waktu, c.id);
+                    return matchesPeriodFilter(ymd, window.catatanDateMode, window.catatanDateValue, window.catatanMonthValue);
+                });
+            }
+            return list;
         }
 
         window.setCatatanTempField = (field, val) => {
@@ -8371,10 +8549,12 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                 }
                 window.catatanEditId = null;
             } else {
+                const now = new Date();
                 db.catatan.unshift({
                     id: Date.now(),
                     siswa,
-                    waktu: new Date().toLocaleDateString('id-ID'),
+                    waktu: now.toLocaleDateString('id-ID'),
+                    tanggal: now.toLocaleDateString('en-CA'),
                     jenis,
                     teks
                 });
@@ -8437,10 +8617,47 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
             navigateTo('catatan');
         };
 
+        window.setCatatanDateMode = (mode) => {
+            syncCatatanDraftFromDom();
+            window.catatanDateMode = mode;
+            window.catatanPage = 1;
+            navigateTo('catatan');
+        };
+
+        window.setCatatanDateValue = (val) => {
+            syncCatatanDraftFromDom();
+            if (window.catatanDateMode === 'daily') window.catatanDateValue = val || new Date().toLocaleDateString('en-CA');
+            else if (window.catatanDateMode === 'monthly') window.catatanMonthValue = val || new Date().toLocaleDateString('en-CA').slice(0, 7);
+            window.catatanPage = 1;
+            navigateTo('catatan');
+        };
+
+        window.downloadCatatanPdf = async () => {
+            const list = getFilteredCatatanList();
+            const periodLabel = formatPeriodFilterLabel(window.catatanDateMode, window.catatanDateValue, window.catatanMonthValue);
+            const siswaLabel = window.catatanFilterSiswa ? `Siswa: ${window.catatanFilterSiswa}` : 'Siswa: Semua Siswa';
+            const rows = list.map((c, idx) => [
+                String(idx + 1),
+                escapeCatatanHtml(c.waktu || parseRecordDateYMD(c.tanggal, c.id) || '-'),
+                escapeCatatanHtml(c.siswa || '-'),
+                escapeCatatanHtml(c.jenis || 'Lain-lain'),
+                escapeCatatanHtml(c.teks || '').replace(/\n/g, '<br>')
+            ]);
+            const suffix = window.catatanDateMode === 'daily'
+                ? window.catatanDateValue
+                : (window.catatanDateMode === 'monthly' ? window.catatanMonthValue : 'Semua');
+            await exportReportHtmlToPdf({
+                title: 'Laporan Catatan Anekdotal Siswa',
+                subtitleLines: [`${periodLabel}  |  ${siswaLabel}  |  Total: ${rows.length} catatan`],
+                headers: ['No', 'Tanggal', 'Nama Siswa', 'Kategori', 'Catatan'],
+                rows,
+                fileName: `Catatan_Siswa_${suffix}.pdf`,
+                emptyMessage: 'Tidak ada catatan siswa pada filter periode yang dipilih.'
+            });
+        };
+
         function renderCatatan() {
             const students = Array.isArray(db.students) ? db.students : [];
-            const allCatatan = Array.isArray(db.catatan) ? db.catatan : [];
-
             const activeJenis = CATATAN_JENIS_META[window.catatanTemp.jenis] ? window.catatanTemp.jenis : 'Prestasi';
             const selectedSiswa = window.catatanTemp.siswa || '';
 
@@ -8473,11 +8690,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                 `;
             }).join('');
 
-            let filteredCatatan = allCatatan;
-            if (window.catatanFilterSiswa) {
-                filteredCatatan = filteredCatatan.filter(c => c.siswa === window.catatanFilterSiswa);
-            }
-
+            const filteredCatatan = getFilteredCatatanList();
             const total = filteredCatatan.length;
             const limitMode = window.catatanPerPage === 'all' ? 'all' : (Number(window.catatanPerPage) || 4);
             const perPage = limitMode === 'all' ? Math.max(total, 1) : limitMode;
@@ -8502,7 +8715,7 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                             <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                 <span class="font-bold text-gray-800 text-sm truncate">${escapeCatatanHtml(c.siswa)}</span>
                                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${meta.badge}">${meta.label}</span>
-                                <span class="text-[11px] text-gray-400">â€¢ ${escapeCatatanHtml(c.waktu || '')}</span>
+                                <span class="text-[11px] text-gray-400">&bull; ${escapeCatatanHtml(c.waktu || '')}</span>
                             </div>
                             <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words">${escapeCatatanHtml(c.teks)}</p>
                         </div>
@@ -8527,6 +8740,14 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                     </button>
                 `;
             }).join('');
+
+            const periodControlsHtml = renderPeriodFilterControls({
+                mode: window.catatanDateMode,
+                dateVal: window.catatanDateValue,
+                monthVal: window.catatanMonthValue,
+                onModeFn: 'window.setCatatanDateMode',
+                onValueFn: 'window.setCatatanDateValue'
+            });
 
             let paginationHtml = '';
             if (limitMode !== 'all' && totalPages > 1) {
@@ -8624,29 +8845,38 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                                     <i class="fas fa-list-ul text-indigo-500"></i>
                                     <span>Daftar Catatan Terbaru</span>
                                 </h3>
-                                <span class="bg-indigo-50 text-indigo-700 text-xs px-2.5 py-1 rounded-full font-bold">
-                                    Menampilkan ${pagedCatatan.length} dari ${total}
-                                </span>
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-indigo-50 text-indigo-700 text-xs px-2.5 py-1 rounded-full font-bold">
+                                        ${pagedCatatan.length} / ${total}
+                                    </span>
+                                    <button type="button" onclick="window.downloadCatatanPdf()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-xs" title="Download PDF Catatan Siswa">
+                                        <i class="fas fa-file-pdf"></i>
+                                        <span>Download PDF</span>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                                <div class="flex items-center gap-2 flex-1 min-w-0">
-                                    <span class="text-xs text-gray-500 font-medium shrink-0"><i class="fas fa-filter mr-1"></i>Siswa:</span>
-                                    <select onchange="window.setCatatanFilter(this.value)" class="border border-gray-200 p-1.5 rounded-lg bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none text-xs text-gray-700 flex-1 min-w-0">
-                                        <option value="">Semua Siswa</option>
-                                        ${filterStudentOptions}
-                                    </select>
+                            <div class="pt-1 space-y-2.5">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                                        <span class="text-xs text-gray-500 font-medium shrink-0"><i class="fas fa-filter mr-1"></i>Siswa:</span>
+                                        <select onchange="window.setCatatanFilter(this.value)" class="border border-gray-200 p-1.5 rounded-lg bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none text-xs text-gray-700 flex-1 min-w-0">
+                                            <option value="">Semua Siswa</option>
+                                            ${filterStudentOptions}
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="text-xs text-gray-500 font-medium mr-0.5"><i class="fas fa-eye mr-1"></i>Lihat:</span>
+                                        ${viewLimitButtons}
+                                    </div>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <span class="text-xs text-gray-500 font-medium mr-0.5"><i class="fas fa-eye mr-1"></i>Lihat:</span>
-                                    ${viewLimitButtons}
-                                </div>
+                                ${periodControlsHtml}
                             </div>
                         </div>
 
                         <div class="p-5">
                             <div class="space-y-3">
-                                ${listHtml || '<div class="text-center text-gray-400 italic py-10 border-2 border-dashed border-gray-200 rounded-xl text-sm">Belum ada catatan siswa.</div>'}
+                                ${listHtml || '<div class="text-center text-gray-400 italic py-10 border-2 border-dashed border-gray-200 rounded-xl text-sm">Belum ada catatan siswa pada filter ini.</div>'}
                             </div>
                             ${paginationHtml}
                         </div>
@@ -10892,9 +11122,20 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         }
 
         // --- Modul 8: Refleksi Mingguan ---
-        window.refleksiPage = 1;
-        window.refleksiEditId = null;
-        window.refleksiTemp = { tanggal: new Date().toLocaleDateString('en-CA'), emoji: '', teks: '' };
+        window.refleksiPage = window.refleksiPage || 1;
+        window.refleksiDateMode = window.refleksiDateMode || 'all';
+        window.refleksiDateValue = window.refleksiDateValue || new Date().toLocaleDateString('en-CA');
+        window.refleksiMonthValue = window.refleksiMonthValue || new Date().toLocaleDateString('en-CA').slice(0, 7);
+        window.refleksiEditId = window.refleksiEditId || null;
+        window.refleksiTemp = window.refleksiTemp || { tanggal: new Date().toLocaleDateString('en-CA'), emoji: '', teks: '' };
+
+        const REFLEKSI_MOOD_LABELS = {
+            '\uD83D\uDE1E': 'Kurang Baik',
+            '\uD83D\uDE10': 'Biasa Saja',
+            '\uD83D\uDE42': 'Cukup Baik',
+            '\uD83D\uDE0A': 'Senang',
+            '\uD83E\uDD29': 'Sangat Antusias'
+        };
 
         window.setRefleksiEmoji = (e) => {
             if(window.refleksiTemp.emoji === e) {
@@ -10907,6 +11148,59 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
         window.setRefleksiTanggal = (e) => {
             window.refleksiTemp.tanggal = e.target.value;
+        };
+
+        window.setRefleksiDateMode = (mode) => {
+            window.refleksiDateMode = mode;
+            window.refleksiPage = 1;
+            navigateTo('refleksi');
+        };
+
+        window.setRefleksiDateValue = (val) => {
+            if (window.refleksiDateMode === 'daily') window.refleksiDateValue = val || new Date().toLocaleDateString('en-CA');
+            else if (window.refleksiDateMode === 'monthly') window.refleksiMonthValue = val || new Date().toLocaleDateString('en-CA').slice(0, 7);
+            window.refleksiPage = 1;
+            navigateTo('refleksi');
+        };
+
+        function getFilteredRefleksiList() {
+            const list = Array.isArray(db.refleksi_list) ? db.refleksi_list : [];
+            if (!window.refleksiDateMode || window.refleksiDateMode === 'all') return list;
+            return list.filter(item => {
+                const ymd = parseRecordDateYMD(item.tanggal, item.id);
+                return matchesPeriodFilter(ymd, window.refleksiDateMode, window.refleksiDateValue, window.refleksiMonthValue);
+            });
+        }
+
+        window.downloadRefleksiPdf = async () => {
+            const list = getFilteredRefleksiList();
+            const periodLabel = formatPeriodFilterLabel(window.refleksiDateMode, window.refleksiDateValue, window.refleksiMonthValue);
+            const rows = list.map((item, idx) => {
+                let formattedDate = item.tanggal || '-';
+                const ymd = parseRecordDateYMD(item.tanggal, item.id);
+                if (ymd) {
+                    const d = new Date(ymd + 'T00:00:00');
+                    if (!isNaN(d)) formattedDate = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                }
+                const moodLabel = item.emoji ? `${item.emoji} ${REFLEKSI_MOOD_LABELS[item.emoji] || ''}`.trim() : '-';
+                return [
+                    String(idx + 1),
+                    escapeCatatanHtml(formattedDate),
+                    escapeCatatanHtml(moodLabel),
+                    escapeCatatanHtml(item.teks || '').replace(/\n/g, '<br>')
+                ];
+            });
+            const suffix = window.refleksiDateMode === 'daily'
+                ? window.refleksiDateValue
+                : (window.refleksiDateMode === 'monthly' ? window.refleksiMonthValue : 'Semua');
+            await exportReportHtmlToPdf({
+                title: 'Laporan Jurnal Refleksi Mingguan',
+                subtitleLines: [`${periodLabel}  |  Total: ${rows.length} catatan refleksi`],
+                headers: ['No', 'Tanggal', 'Perasaan', 'Catatan Refleksi'],
+                rows,
+                fileName: `Refleksi_Mingguan_${suffix}.pdf`,
+                emptyMessage: 'Tidak ada catatan refleksi pada filter periode yang dipilih.'
+            });
         };
 
         window.simpanRefleksi = () => {
@@ -10931,6 +11225,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     emoji: window.refleksiTemp.emoji,
                     teks: window.refleksiTemp.teks
                 });
+                window.refleksiPage = 1;
             }
             
             // reset form
@@ -10981,19 +11276,20 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 <button onclick="window.setRefleksiEmoji('${e}')" class="p-3 text-3xl hover:scale-125 transition transform rounded-full ${window.refleksiTemp.emoji === e ? 'scale-125 shadow-lg ring-4 ring-blue-500 bg-blue-100' : 'filter grayscale hover:grayscale-0 opacity-50 hover:opacity-100'}">${e}</button>
             `).join('');
 
+            const filteredList = getFilteredRefleksiList();
             const ITEMS_PER_PAGE = 10;
-            const total = db.refleksi_list.length;
+            const total = filteredList.length;
             const totalPages = Math.ceil(total / ITEMS_PER_PAGE) || 1;
             
             if (window.refleksiPage < 1) window.refleksiPage = 1;
             if (window.refleksiPage > totalPages) window.refleksiPage = totalPages;
             
-            const pagedList = db.refleksi_list.slice((window.refleksiPage - 1) * ITEMS_PER_PAGE, window.refleksiPage * ITEMS_PER_PAGE);
+            const pagedList = filteredList.slice((window.refleksiPage - 1) * ITEMS_PER_PAGE, window.refleksiPage * ITEMS_PER_PAGE);
 
             const listHtml = pagedList.map(item => {
-                let formattedDate = item.tanggal;
+                let formattedDate = item.tanggal || '-';
                 if(item.tanggal) {
-                    const d = new Date(item.tanggal);
+                    const d = new Date(item.tanggal + 'T00:00:00');
                     if(!isNaN(d)) {
                         formattedDate = d.toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
                     }
@@ -11002,16 +11298,24 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 relative group transition hover:shadow-md">
                         <div class="flex items-center gap-3 mb-2">
                             ${item.emoji ? `<span class="text-2xl">${item.emoji}</span>` : ''}
-                            <span class="text-sm font-bold text-gray-700">${formattedDate}</span>
+                            <span class="text-sm font-bold text-gray-700">${escapeCatatanHtml(formattedDate)}</span>
                         </div>
-                        <p class="text-gray-600 text-sm whitespace-pre-wrap">${item.teks}</p>
-                        <div class="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition">
+                        <p class="text-gray-600 text-sm whitespace-pre-wrap">${escapeCatatanHtml(item.teks)}</p>
+                        <div class="absolute top-3 right-3 flex gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition">
                             <button onclick="window.editRefleksi(${item.id})" class="w-8 h-8 flex justify-center items-center rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 shadow-sm" title="Edit"><i class="fas fa-edit text-xs"></i></button>
                             <button onclick="window.hapusRefleksi(${item.id})" class="w-8 h-8 flex justify-center items-center rounded-lg bg-red-100 text-red-600 hover:bg-red-200 shadow-sm" title="Hapus"><i class="fas fa-trash text-xs"></i></button>
                         </div>
                     </div>
                 `;
             }).join('');
+
+            const periodControlsHtml = renderPeriodFilterControls({
+                mode: window.refleksiDateMode,
+                dateVal: window.refleksiDateValue,
+                monthVal: window.refleksiMonthValue,
+                onModeFn: 'window.setRefleksiDateMode',
+                onValueFn: 'window.setRefleksiDateValue'
+            });
 
             let paginationHtml = '';
             if (totalPages > 1) {
@@ -11053,7 +11357,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         
                         <div class="mb-6">
                             <label class="block text-sm font-medium text-gray-700 mb-2">Catatan Jurnal Refleksi</label>
-                            <textarea onchange="window.refleksiTemp.teks=this.value" onkeyup="window.refleksiTemp.teks=this.value" class="w-full h-40 border border-gray-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none resize-none text-gray-700 text-sm custom-scrollbar leading-relaxed" placeholder="Ceritakan hal berkesan, kendala, cerita lucu, atau hasil evaluasi mengajar...">${window.refleksiTemp.teks}</textarea>
+                            <textarea onchange="window.refleksiTemp.teks=this.value" onkeyup="window.refleksiTemp.teks=this.value" class="w-full h-40 border border-gray-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none resize-none text-gray-700 text-sm custom-scrollbar leading-relaxed" placeholder="Ceritakan hal berkesan, kendala, cerita lucu, atau hasil evaluasi mengajar...">${escapeCatatanHtml(window.refleksiTemp.teks)}</textarea>
                         </div>
                         
                         <button onclick="window.simpanRefleksi()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition shadow-sm flex items-center justify-center gap-2">
@@ -11064,13 +11368,24 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     
                     <!-- Kanan: Daftar Catatan -->
                     <div class="lg:w-7/12 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                        <h3 class="font-bold text-xl text-gray-800 mb-6 border-b border-gray-100 pb-4 flex items-center justify-between">
-                            <span><i class="fas fa-list text-purple-500 mr-2"></i> Daftar Catatan Refleksi</span>
-                            <span class="bg-gray-100 text-gray-600 text-xs px-2.5 py-1 rounded-full font-bold">Total: ${total}</span>
-                        </h3>
+                        <div class="border-b border-gray-100 pb-4 mb-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-bold text-xl text-gray-800 flex items-center">
+                                    <i class="fas fa-list text-purple-500 mr-2"></i> Daftar Catatan Refleksi
+                                </h3>
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-gray-100 text-gray-600 text-xs px-2.5 py-1 rounded-full font-bold">Total: ${total}</span>
+                                    <button type="button" onclick="window.downloadRefleksiPdf()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-xs" title="Download PDF Refleksi Mingguan">
+                                        <i class="fas fa-file-pdf"></i>
+                                        <span>Download PDF</span>
+                                    </button>
+                                </div>
+                            </div>
+                            ${periodControlsHtml}
+                        </div>
                         
                         <div class="space-y-4 min-h-[300px]">
-                            ${listHtml || '<div class="text-center text-gray-400 py-10 italic border-2 border-dashed border-gray-200 rounded-xl">Belum ada catatan refleksi yang tersimpan.</div>'}
+                            ${listHtml || '<div class="text-center text-gray-400 py-10 italic border-2 border-dashed border-gray-200 rounded-xl">Belum ada catatan refleksi pada filter ini.</div>'}
                         </div>
                         
                         ${paginationHtml}
@@ -14539,7 +14854,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs overflow-hidden transform scale-100 transition-all border border-slate-100">
                     <div class="p-6 text-center">
                         <div class="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
-                            ${iconHtml || '<span class="text-4xl">ðŸ¤”</span>'}
+                            ${iconHtml || '<span class="text-4xl">🤔</span>'}
                         </div>
                         <h3 class="text-xl font-black text-slate-800 mb-2">Konfirmasi</h3>
                         <p class="text-slate-600 text-sm mb-6 leading-relaxed">${message}</p>
@@ -15272,7 +15587,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.bayarSemuaKas = (dateStr) => {
             window.showModernConfirm(
                 "Gas auto-lunasin uang kas sekelas buat tanggal ini?",
-                '<span class="text-5xl">ðŸ’¸</span>',
+                '<span class="text-5xl">💸</span>',
                 () => {
                     const nom = db.kas_kelas.nominal;
                     db.students.forEach(s => {
@@ -15327,7 +15642,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.hapusPengeluaranKas = (id) => {
             window.showModernConfirm(
                 "Yakin mau menghapus riwayat pengeluaran kas ini?",
-                '<span class="text-4xl">ðŸ—‘ï¸</span>',
+                '<span class="text-4xl">🗑️</span>',
                 () => {
                     db.kas_kelas.pengeluaran = db.kas_kelas.pengeluaran.filter(p => p.id !== id);
                     saveDB();
@@ -15395,7 +15710,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.hapusPemasukanKas = (id) => {
             window.showModernConfirm(
                 "Yakin mau menghapus riwayat pemasukan ini?",
-                '<span class="text-4xl">ðŸ—‘ï¸</span>',
+                '<span class="text-4xl">🗑️</span>',
                 () => {
                     db.kas_kelas.pemasukan_lain = db.kas_kelas.pemasukan_lain.filter(p => p.id !== id);
                     saveDB();
@@ -16015,7 +16330,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         </div>
                     </div>
                     
-                    <div onclick="window.bukaAplikasiLain('https://walikelas.my.id/raporv3/')" class="cursor-pointer bg-white rounded-2xl shadow-sm border border-gray-200 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col group">
+                    <div onclick="window.bukaAplikasiLain('https://halamanrapordownload.vercel.app/')" class="cursor-pointer bg-white rounded-2xl shadow-sm border border-gray-200 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col group">
                         <div class="h-40 w-full bg-gradient-to-r from-emerald-500 to-teal-600 relative flex items-center justify-center">
                             <i class="fas fa-book-open text-6xl text-white opacity-90 group-hover:scale-110 transition-transform duration-300"></i>
                             <div class="absolute bottom-3 right-3 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-md text-xs text-white font-bold border border-white/30">Pendidikan</div>
@@ -17023,7 +17338,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             // -------------------------------------------------------
             // LANGKAH 1: Baca dari IndexedDB UTAMA (MWK_MainDB)
-            //            Ã¢â€ â€™ Sumber data paling andal & kapasitas besar
+            //            â†’ Sumber data paling andal & kapasitas besar
             // -------------------------------------------------------
             try {
                 dbJson = await _openMWKMainDB().then(idb => new Promise((resolve, reject) => {
@@ -17039,7 +17354,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             // -------------------------------------------------------
             // LANGKAH 2: Fallback ke LocalStorage
-            //            Ã¢â€ â€™ Bisa berisi data lama atau data kecil
+            //            â†’ Bisa berisi data lama atau data kecil
             // -------------------------------------------------------
             if (!dbJson) {
                 dbJson = localStorage.getItem(DB_KEY);
@@ -17209,7 +17524,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 const currentUrl = window.location.href.toLowerCase();
                 if (currentUrl.startsWith('file:///') && (currentUrl.includes('/temp/') || currentUrl.includes('/appdata/local/temp/') || currentUrl.includes('rar$') || currentUrl.includes('zip'))) {
                     setTimeout(() => {
-                        alert("âš ï¸ PERINGATAN PENTING! âš ï¸\n\nSepertinya Anda menjalankan aplikasi ini LANGSUNG dari dalam file ZIP tanpa mengekstraknya terlebih dahulu.\n\nAkibatnya, Windows membuat folder sementara (Temp) yang baru setiap kali Anda membukanya, sehingga semua data yang Anda simpan akan SELALU HILANG saat Anda menutup browser!\n\nSOLUSI:\n1. Tutup browser ini.\n2. Klik Kanan pada file ZIP yang Anda unduh.\n3. Pilih 'Extract Here' (Ekstrak di sini) atau 'Extract All'.\n4. Buka file index.html dari folder hasil ekstraksi tersebut.\n\nDengan begitu, data Anda akan tersimpan secara permanen.");
+                        alert("⚠️ PERINGATAN PENTING! ⚠️\n\nSepertinya Anda menjalankan aplikasi ini LANGSUNG dari dalam file ZIP tanpa mengekstraknya terlebih dahulu.\n\nAkibatnya, Windows membuat folder sementara (Temp) yang baru setiap kali Anda membukanya, sehingga semua data yang Anda simpan akan SELALU HILANG saat Anda menutup browser!\n\nSOLUSI:\n1. Tutup browser ini.\n2. Klik Kanan pada file ZIP yang Anda unduh.\n3. Pilih 'Extract Here' (Ekstrak di sini) atau 'Extract All'.\n4. Buka file index.html dari folder hasil ekstraksi tersebut.\n\nDengan begitu, data Anda akan tersimpan secara permanen.");
                     }, 1000);
                 }
             };
@@ -18943,7 +19258,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             if (window.koreksiUpdateSemester) window.koreksiUpdateSemester();
             
             // Key format: JenisUjian_Mapel (tanpa semester agar tidak pernah desync)
-            // jenis_ujian sudah UNIK: STS 1, SAS 1, STS 2, SAT Ã¢â‚¬â€ tidak perlu semester sebagai prefix
+            // jenis_ujian sudah UNIK: STS 1, SAS 1, STS 2, SAT â€” tidak perlu semester sebagai prefix
             const jenSafe  = window.koreksiState.jenis_ujian.replace(/[^a-zA-Z0-9]/g, '_');
             const mapelSafe = window.koreksiState.mapel.replace(/[^a-zA-Z0-9]/g, '_');
             const key = jenSafe + '_' + mapelSafe;
@@ -19795,7 +20110,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 mapelList = defaultMapel.map(name => ({ id: name, nama: name }));
             }
 
-            // Siapkan struktur legerData Ã¢â‚¬â€ simpan nilai mentah (raw float) agar bisa toggle
+            // Siapkan struktur legerData â€” simpan nilai mentah (raw float) agar bisa toggle
             let legerData = students.map(s => ({ id: s.id, name: s.name, nilaiRaw: {}, total: 0, count: 0, average: 0, rank: 0 }));
 
             const rType = window.koreksiState.rekap_jenis;
@@ -19810,14 +20125,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 jenisList = [rType];
             }
 
-            // Ambil semua mapel Ã¢â‚¬â€ simpan nilai RAW (float, bukan dibulatkan dulu)
+            // Ambil semua mapel â€” simpan nilai RAW (float, bukan dibulatkan dulu)
             mapelList.forEach(m => {
                 legerData.forEach(sd => {
                     let totalRaw = 0;
                     let validCount = 0;
 
                     jenisList.forEach(jen => {
-                        // Gunakan format key baru: JenisUjian_Mapel (TANPA semester Ã¢â‚¬â€ sesuai initKoreksiDB)
+                        // Gunakan format key baru: JenisUjian_Mapel (TANPA semester â€” sesuai initKoreksiDB)
                         const jenSafe = jen.replace(/[^a-zA-Z0-9]/g, '_');
                         const mSafe   = m.nama.replace(/[^a-zA-Z0-9]/g, '_');
                         const key = jenSafe + '_' + mSafe;
