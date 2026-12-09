@@ -281,6 +281,15 @@
             });
             Object.keys(targetDb.koreksi_ujian).forEach(kKey => {
                 const entry = targetDb.koreksi_ujian[kKey];
+                if (entry && entry.config && entry.config.by_kelas && Array.isArray(entry.config.by_kelas)) {
+                    const fixedByKelas = {};
+                    for (const k in entry.config.by_kelas) {
+                        if (Object.prototype.hasOwnProperty.call(entry.config.by_kelas, k) && k !== 'length') {
+                            fixedByKelas[k] = entry.config.by_kelas[k];
+                        }
+                    }
+                    entry.config.by_kelas = fixedByKelas;
+                }
                 if (entry && entry.nilai && typeof entry.nilai === 'object') {
                     const normalizedNilai = {};
                     Object.keys(entry.nilai).forEach(sid => {
@@ -291,6 +300,26 @@
                     entry.nilai = {};
                 }
             });
+        }
+
+        function _getKoreksiCfgFromEntry(entry, studentOrKelas = null) {
+            const cfg = (entry && entry.config && typeof entry.config === 'object') ? entry.config : {};
+            const defaultPg = (cfg.max_pg !== undefined && cfg.max_pg !== '') ? Number(cfg.max_pg) : 70;
+            const defaultEsai = (cfg.max_esai !== undefined && cfg.max_esai !== '') ? Number(cfg.max_esai) : 30;
+            let kelasKey = '';
+            if (typeof studentOrKelas === 'string') {
+                kelasKey = studentOrKelas.trim();
+            } else if (studentOrKelas && typeof studentOrKelas === 'object') {
+                kelasKey = String(studentOrKelas.kelas || '').trim();
+            }
+            if (kelasKey && kelasKey !== 'Semua Kelas' && cfg.by_kelas && cfg.by_kelas[kelasKey] && typeof cfg.by_kelas[kelasKey] === 'object') {
+                const kCfg = cfg.by_kelas[kelasKey];
+                return {
+                    max_pg: (kCfg.max_pg !== undefined && kCfg.max_pg !== '') ? Number(kCfg.max_pg) : defaultPg,
+                    max_esai: (kCfg.max_esai !== undefined && kCfg.max_esai !== '') ? Number(kCfg.max_esai) : defaultEsai
+                };
+            }
+            return { max_pg: defaultPg, max_esai: defaultEsai };
         }
 
         function saveDB() {
@@ -2289,11 +2318,11 @@
                     const mData = db.koreksi_ujian ? db.koreksi_ujian[key] : null;
                     let total = 0, count = 0;
                     if (mData && mData.nilai) {
-                        const maxPg = mData.config?.max_pg ?? 70;
-                        const maxEsai = mData.config?.max_esai ?? 30;
-                        const maxTotal = maxPg + maxEsai;
-                        Object.values(mData.nilai).forEach(n => {
-                            if (n.pg !== '' || n.esai !== '') {
+                        Object.entries(mData.nilai).forEach(([sid, n]) => {
+                            if (n && (n.pg !== '' || n.esai !== '')) {
+                                const st = (db.students || []).find(s => String(s.id) === String(sid)) || null;
+                                const sCfg = _getKoreksiCfgFromEntry(mData, st);
+                                const maxTotal = sCfg.max_pg + sCfg.max_esai;
                                 let p = parseFloat(n.pg) || 0;
                                 let e = parseFloat(n.esai) || 0;
                                 total += (maxTotal > 0 ? ((p + e) / maxTotal) * 100 : 0);
@@ -19381,6 +19410,27 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         };
 
 
+        window.getKoreksiEffectiveConfig = (key, studentOrKelas = null) => {
+            const targetKey = key || (window.initKoreksiDB ? window.initKoreksiDB() : '');
+            const entry = (db.koreksi_ujian && targetKey) ? db.koreksi_ujian[targetKey] : null;
+            const target = (studentOrKelas !== null && studentOrKelas !== undefined)
+                ? studentOrKelas
+                : (window.koreksiState ? window.koreksiState.kelas : '');
+            return _getKoreksiCfgFromEntry(entry, target);
+        };
+
+        window.clampKoreksiInput = (inputEl, prop, studentId) => {
+            if (!inputEl || inputEl.value === '') return;
+            const numVal = parseFloat(inputEl.value);
+            if (isNaN(numVal)) return;
+            const student = (db.students || []).find(s => String(s.id) === String(studentId)) || null;
+            const sCfg = window.getKoreksiEffectiveConfig(window.initKoreksiDB(), student);
+            const limit = sCfg[prop];
+            if (limit !== undefined && numVal > limit) {
+                inputEl.value = limit;
+            }
+        };
+
         window.koreksiPersistStudentScore = (studentId, pgRaw, esaiRaw, opts = {}) => {
             const { immediate = false, logActivity = false } = opts;
             const sid = String(studentId || '');
@@ -19390,17 +19440,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             if (!student) return false;
 
             const key = window.initKoreksiDB();
-            const maxPg = Number(window.koreksiState.max_pg) || 0;
-            const maxEsai = Number(window.koreksiState.max_esai) || 0;
-            const maxTotal = maxPg + maxEsai;
+            const sCfg = window.getKoreksiEffectiveConfig(key, student);
+            const maxTotal = sCfg.max_pg + sCfg.max_esai;
             const pgStr = (pgRaw !== undefined && pgRaw !== null) ? String(pgRaw).trim() : '';
             const esaiStr = (esaiRaw !== undefined && esaiRaw !== null) ? String(esaiRaw).trim() : '';
 
             if (!db.koreksi_ujian[key].config || typeof db.koreksi_ujian[key].config !== 'object') {
                 db.koreksi_ujian[key].config = {};
             }
-            db.koreksi_ujian[key].config.max_pg = window.koreksiState.max_pg;
-            db.koreksi_ujian[key].config.max_esai = window.koreksiState.max_esai;
             if (!db.koreksi_ujian[key].nilai || typeof db.koreksi_ujian[key].nilai !== 'object' || Array.isArray(db.koreksi_ujian[key].nilai)) {
                 db.koreksi_ujian[key].nilai = {};
             }
@@ -19443,7 +19490,13 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 if (flushActiveInputs && window.currentPage === 'koreksi_ujian' && window.koreksiState && window.koreksiState.view === 'input') {
                     const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
                     const activeId = activeEl && activeEl.id ? String(activeEl.id) : '';
-                    if (activeId.startsWith('tbl_pg_') || activeId.startsWith('tbl_esai_')) {
+                    if (activeId === 'koreksi_max_pg' || activeId === 'koreksi_max_esai') {
+                        const prop = activeId === 'koreksi_max_pg' ? 'max_pg' : 'max_esai';
+                        if (typeof window.updateKoreksiConfig === 'function') {
+                            window.updateKoreksiConfig(prop, activeEl.value, true);
+                        }
+                        return;
+                    } else if (activeId.startsWith('tbl_pg_') || activeId.startsWith('tbl_esai_')) {
                         const sid = activeId.replace(/^tbl_(pg|esai)_/, '');
                         const pgEl = document.getElementById('tbl_pg_' + sid);
                         const esaiEl = document.getElementById('tbl_esai_' + sid);
@@ -19536,12 +19589,13 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             const key = window.initKoreksiDB();
             const data = db.koreksi_ujian[key];
-            
-            // config bisa overide state, jika tidak ada kembalikan ke default 70 dan 30
-            window.koreksiState.max_pg = (data.config && data.config.max_pg !== undefined) ? data.config.max_pg : 70;
-            window.koreksiState.max_esai = (data.config && data.config.max_esai !== undefined) ? data.config.max_esai : 30;
-            
-            const maxTotal = window.koreksiState.max_pg + window.koreksiState.max_esai;
+            const activeCfg = window.getKoreksiEffectiveConfig(key, window.koreksiState.kelas);
+            window.koreksiState.max_pg = activeCfg.max_pg;
+            window.koreksiState.max_esai = activeCfg.max_esai;
+            const maxTotal = activeCfg.max_pg + activeCfg.max_esai;
+            const activeCfgLabel = window.koreksiState.kelas
+                ? (/^kelas\b/i.test(window.koreksiState.kelas) ? window.koreksiState.kelas : `Kelas ${window.koreksiState.kelas}`)
+                : 'Semua Kelas (Default)';
             
             // Kondisi Background Header (Biru untuk Genap, Hijau untuk Ganjil)
             const bgHeader = window.koreksiState.semester === 'Genap' 
@@ -19594,19 +19648,21 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6">
                 ${window.koreksiState.view === 'input' ? `
                     <div class="flex flex-wrap items-center gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200 w-max max-w-full">
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${window.koreksiState.kelas ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' : 'bg-slate-200 text-slate-700'}" title="Pengaturan Max PG & Esai berlaku khusus per kelas terpilih">${activeCfgLabel}</span>
+                        <div class="w-px h-6 bg-slate-300"></div>
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-semibold text-slate-700 ml-1">Max PG:</label>
-                            <input type="number" value="${window.koreksiState.max_pg}" onchange="window.updateKoreksiConfig('max_pg', this.value)" class="border border-slate-300 rounded-lg w-16 px-2 py-1 text-center text-sm font-bold focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none">
+                            <input id="koreksi_max_pg" type="number" min="0" value="${window.koreksiState.max_pg}" onchange="window.updateKoreksiConfig('max_pg', this.value)" onkeydown="if(event.key==='Enter') this.blur();" class="border border-slate-300 rounded-lg w-16 px-2 py-1 text-center text-sm font-bold focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none">
                         </div>
                         <div class="w-px h-6 bg-slate-300"></div>
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-semibold text-slate-700">Max Esai:</label>
-                            <input type="number" value="${window.koreksiState.max_esai}" onchange="window.updateKoreksiConfig('max_esai', this.value)" class="border border-slate-300 rounded-lg w-16 px-2 py-1 text-center text-sm font-bold focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none">
+                            <input id="koreksi_max_esai" type="number" min="0" value="${window.koreksiState.max_esai}" onchange="window.updateKoreksiConfig('max_esai', this.value)" onkeydown="if(event.key==='Enter') this.blur();" class="border border-slate-300 rounded-lg w-16 px-2 py-1 text-center text-sm font-bold focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none">
                         </div>
                         <div class="w-px h-6 bg-slate-300"></div>
                         <div class="flex items-center gap-2 mr-2">
                             <label class="text-xs font-bold text-navy-800">Skor Maksimal:</label>
-                            <span class="bg-indigo-100 text-indigo-700 font-extrabold px-3 py-1 rounded-lg text-sm">${maxTotal}</span>
+                            <span id="koreksi_max_total_badge" class="bg-indigo-100 text-indigo-700 font-extrabold px-3 py-1 rounded-lg text-sm">${maxTotal}</span>
                         </div>
                     </div>
                     
@@ -19631,15 +19687,47 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             return html;
         };
 
-        window.updateKoreksiConfig = (prop, val) => {
+        window.updateKoreksiConfig = (prop, val, skipNav = false) => {
             let num = parseInt(val);
             if(isNaN(num) || num < 0) return;
             const key = window.initKoreksiDB();
-            if(!db.koreksi_ujian[key].config) db.koreksi_ujian[key].config = {};
-            db.koreksi_ujian[key].config[prop] = num;
+            if(!db.koreksi_ujian[key].config || typeof db.koreksi_ujian[key].config !== 'object') db.koreksi_ujian[key].config = {};
+            const cfg = db.koreksi_ujian[key].config;
+            const activeKelas = (window.koreksiState && window.koreksiState.kelas) ? String(window.koreksiState.kelas).trim() : '';
+
+            if (activeKelas && activeKelas !== 'Semua Kelas') {
+                if (!cfg.by_kelas || typeof cfg.by_kelas !== 'object' || Array.isArray(cfg.by_kelas)) cfg.by_kelas = {};
+                if (!cfg.by_kelas[activeKelas] || typeof cfg.by_kelas[activeKelas] !== 'object') {
+                    cfg.by_kelas[activeKelas] = {
+                        max_pg: (cfg.max_pg !== undefined && cfg.max_pg !== '') ? Number(cfg.max_pg) : 70,
+                        max_esai: (cfg.max_esai !== undefined && cfg.max_esai !== '') ? Number(cfg.max_esai) : 30
+                    };
+                }
+                cfg.by_kelas[activeKelas][prop] = num;
+            } else {
+                cfg[prop] = num;
+            }
+
             window.koreksiState[prop] = num;
+
+            const entryNilai = db.koreksi_ujian[key].nilai || {};
+            window.getKoreksiFilteredStudents().forEach(s => {
+                const sk = String(s.kelas || '').trim();
+                if (!activeKelas && sk && cfg.by_kelas && cfg.by_kelas[sk]) return;
+                const sid = String(s.id);
+                const n = entryNilai[sid] || entryNilai[s.id];
+                if (n && (n.pg !== '' || n.esai !== '')) {
+                    const sCfg = window.getKoreksiEffectiveConfig(key, s);
+                    window.syncKoreksiToNilai(sid, n.pg, n.esai, sCfg.max_pg + sCfg.max_esai);
+                }
+            });
+
+            try { localStorage.setItem('mwk_koreksiState', JSON.stringify(window.koreksiState)); } catch(e){}
+            _markKoreksiPendingSnapshot();
             saveDB();
-            window.navigateTo('koreksi_ujian', true); // refresh to recalculate final scores
+            if (!skipNav) {
+                window.navigateTo('koreksi_ujian', true); // refresh to recalculate final scores
+            }
         };
 
         window.renderKoreksiCepat = (key, autoFocus = true) => {
@@ -19651,8 +19739,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const data = db.koreksi_ujian[key];
             const n = (data && data.nilai && (data.nilai[String(student.id)] || data.nilai[student.id])) || { pg: '', esai: '' };
             
-            const maxPg = window.koreksiState.max_pg;
-            const maxEsai = window.koreksiState.max_esai;
+            const sCfg = window.getKoreksiEffectiveConfig(key, student);
+            const maxPg = sCfg.max_pg;
+            const maxEsai = sCfg.max_esai;
             const maxTotal = maxPg + maxEsai;
             const kktp = window.getKktpForMapel(window.koreksiState.mapel);
             
@@ -19689,8 +19778,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         <div class="absolute top-0 left-0 w-1 h-full bg-cyan-400 opacity-50 group-focus-within:opacity-100 transition-opacity"></div>
                         <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider text-center">PG</label>
                         <div class="flex flex-col items-center justify-center bg-slate-50 rounded-lg p-2 border border-slate-100">
-                            <input type="number" id="koreksi_pg" autocomplete="off" data-form-type="other" value="${n.pg !== undefined ? n.pg : ''}" placeholder="0" oninput="if(this.value!=='' && parseFloat(this.value)>${maxPg}) this.value=${maxPg}; window.koreksiCalcPreview()" onchange="window.flushKoreksiSave(true)" onkeydown="if(event.key==='Enter' || event.key==='ArrowRight') { event.preventDefault(); document.getElementById('koreksi_esai').focus(); }" oncontextmenu="event.preventDefault(); document.getElementById('koreksi_esai').focus();" class="w-full text-xl sm:text-2xl font-black text-navy-800 border-b-2 border-slate-300 focus:border-cyan-500 outline-none text-center bg-transparent transition-colors mb-1">
-                            <span class="text-[10px] font-bold text-slate-400">Max ${maxPg}</span>
+                            <input type="number" id="koreksi_pg" autocomplete="off" data-form-type="other" value="${n.pg !== undefined ? n.pg : ''}" placeholder="0" oninput="const st=window.getKoreksiFilteredStudents()[window.koreksiState.current_student_idx]; window.clampKoreksiInput(this,'max_pg',st?.id); window.koreksiCalcPreview()" onchange="window.flushKoreksiSave(true)" onkeydown="if(event.key==='Enter' || event.key==='ArrowRight') { event.preventDefault(); document.getElementById('koreksi_esai').focus(); }" oncontextmenu="event.preventDefault(); document.getElementById('koreksi_esai').focus();" class="w-full text-xl sm:text-2xl font-black text-navy-800 border-b-2 border-slate-300 focus:border-cyan-500 outline-none text-center bg-transparent transition-colors mb-1">
+                            <span data-koreksi-max-pg class="text-[10px] font-bold text-slate-400">Max ${maxPg}</span>
                         </div>
                     </div>
                     
@@ -19699,8 +19788,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         <div class="absolute top-0 left-0 w-1 h-full bg-indigo-400 opacity-50 group-focus-within:opacity-100 transition-opacity"></div>
                         <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider text-center">Esai</label>
                         <div class="flex flex-col items-center justify-center bg-slate-50 rounded-lg p-2 border border-slate-100">
-                            <input type="number" id="koreksi_esai" autocomplete="off" data-form-type="other" value="${n.esai !== undefined ? n.esai : ''}" placeholder="0" oninput="if(this.value!=='' && parseFloat(this.value)>${maxEsai}) this.value=${maxEsai}; window.koreksiCalcPreview()" onchange="window.flushKoreksiSave(true)" onkeydown="if(event.key==='Enter') window.koreksiSaveAndNext(); else if (event.key==='ArrowLeft') { event.preventDefault(); document.getElementById('koreksi_pg').focus(); }" oncontextmenu="event.preventDefault(); document.getElementById('koreksi_pg').focus();" class="w-full text-xl sm:text-2xl font-black text-navy-800 border-b-2 border-slate-300 focus:border-indigo-500 outline-none text-center bg-transparent transition-colors mb-1">
-                            <span class="text-[10px] font-bold text-slate-400">Max ${maxEsai}</span>
+                            <input type="number" id="koreksi_esai" autocomplete="off" data-form-type="other" value="${n.esai !== undefined ? n.esai : ''}" placeholder="0" oninput="const st=window.getKoreksiFilteredStudents()[window.koreksiState.current_student_idx]; window.clampKoreksiInput(this,'max_esai',st?.id); window.koreksiCalcPreview()" onchange="window.flushKoreksiSave(true)" onkeydown="if(event.key==='Enter') window.koreksiSaveAndNext(); else if (event.key==='ArrowLeft') { event.preventDefault(); document.getElementById('koreksi_pg').focus(); }" oncontextmenu="event.preventDefault(); document.getElementById('koreksi_pg').focus();" class="w-full text-xl sm:text-2xl font-black text-navy-800 border-b-2 border-slate-300 focus:border-indigo-500 outline-none text-center bg-transparent transition-colors mb-1">
+                            <span data-koreksi-max-esai class="text-[10px] font-bold text-slate-400">Max ${maxEsai}</span>
                         </div>
                     </div>
                 </div>
@@ -19766,8 +19855,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             
             const pg = parseFloat(pgInput) || 0;
             const esai = parseFloat(esaiInput) || 0;
-            const maxPg = window.koreksiState.max_pg;
-            const maxEsai = window.koreksiState.max_esai;
+            const studentObj = students[window.koreksiState.current_student_idx] || null;
+            const sCfg = window.getKoreksiEffectiveConfig(key, studentObj);
+            const maxPg = sCfg.max_pg;
+            const maxEsai = sCfg.max_esai;
             const maxTotal = maxPg + maxEsai;
             const perolehanTotal = pg + esai;
             
@@ -19870,9 +19961,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 const nextKey = window.initKoreksiDB();
                 const nData = db.koreksi_ujian[nextKey];
                 const nVal = (nData && nData.nilai && (nData.nilai[String(nextStudent.id)] || nData.nilai[nextStudent.id])) || { pg: '', esai: '' };
-                const maxPg2 = window.koreksiState.max_pg;
-                const maxEsai2 = window.koreksiState.max_esai;
+                const sCfg2 = window.getKoreksiEffectiveConfig(nextKey, nextStudent);
+                const maxPg2 = sCfg2.max_pg;
+                const maxEsai2 = sCfg2.max_esai;
                 const maxTotal2 = maxPg2 + maxEsai2;
+                const maxPgSpan = document.querySelector('[data-koreksi-max-pg]');
+                const maxEsaiSpan = document.querySelector('[data-koreksi-max-esai]');
+                if (maxPgSpan) maxPgSpan.textContent = 'Max ' + maxPg2;
+                if (maxEsaiSpan) maxEsaiSpan.textContent = 'Max ' + maxEsai2;
                 
                 // Update label siswa
                 const labelEl = document.querySelector('[data-koreksi-label]');
@@ -19979,9 +20075,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const students = window.getKoreksiFilteredStudents();
             const activeKelasLabel = window.koreksiState.kelas ? (/^kelas\b/i.test(window.koreksiState.kelas) ? window.koreksiState.kelas : `Kelas ${window.koreksiState.kelas}`) : '';
             const data = db.koreksi_ujian[key];
-            const maxPg = window.koreksiState.max_pg;
-            const maxEsai = window.koreksiState.max_esai;
-            const maxTotal = maxPg + maxEsai;
+            const activeCfg = window.getKoreksiEffectiveConfig(key, window.koreksiState.kelas);
+            const maxPg = activeCfg.max_pg;
+            const maxEsai = activeCfg.max_esai;
             const kktp = window.getKktpForMapel(window.koreksiState.mapel);
             
             let html = `
@@ -20016,6 +20112,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 html += `<tr><td colspan="6" class="text-center py-10 text-slate-500 italic"><i class="fas fa-inbox text-2xl mb-2 block opacity-50"></i> Belum ada siswa</td></tr>`;
             } else {
                 students.forEach((s, idx) => {
+                    const sCfg = window.getKoreksiEffectiveConfig(key, s);
+                    const sMaxTotal = sCfg.max_pg + sCfg.max_esai;
                     const n = data.nilai[String(s.id)] || { pg: '', esai: '' };
                     let rowEmpty = (n.pg === '' && n.esai === '');
                     
@@ -20028,7 +20126,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         let pgVal = n.pg !== '' ? parseFloat(n.pg) : 0;
                         let esaiVal = n.esai !== '' ? parseFloat(n.esai) : 0;
                         let perolehanTotal = pgVal + esaiVal;
-                        finalScoreRaw = maxTotal > 0 ? (perolehanTotal / maxTotal) * 100 : 0;
+                        finalScoreRaw = sMaxTotal > 0 ? (perolehanTotal / sMaxTotal) * 100 : 0;
                         finalScoreRound = Math.round(finalScoreRaw);
                         finalRawText = '('+finalScoreRaw.toFixed(2)+')';
                         if (finalScoreRaw < kktp) isUnder = true;
@@ -20045,10 +20143,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             ${s.name}
                         </td>
                         <td class="px-2 py-2 border-r border-slate-50">
-                            <input type="number" id="tbl_pg_${s.id}" value="${n.pg !== undefined ? n.pg : ''}" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-center focus:border-cyan-500 focus:bg-white outline-none transition font-bold text-slate-700 text-xs" placeholder="-" oninput="if(this.value!=='' && parseFloat(this.value)>${maxPg}) this.value=${maxPg}; window.koreksiTabelRowCalc('${s.id}')" onchange="window.koreksiTabelSaveRow('${s.id}', false)" onfocus="window.koreksiSyncSidebarFocus(${idx})">
+                            <input type="number" id="tbl_pg_${s.id}" value="${n.pg !== undefined ? n.pg : ''}" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-center focus:border-cyan-500 focus:bg-white outline-none transition font-bold text-slate-700 text-xs" placeholder="-" title="Max PG: ${sCfg.max_pg}" oninput="window.clampKoreksiInput(this,'max_pg','${s.id}'); window.koreksiTabelRowCalc('${s.id}')" onchange="window.koreksiTabelSaveRow('${s.id}', false)" onfocus="window.koreksiSyncSidebarFocus(${idx})">
                         </td>
                         <td class="px-2 py-2 border-r border-slate-50">
-                            <input type="number" id="tbl_esai_${s.id}" value="${n.esai !== undefined ? n.esai : ''}" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-center focus:border-indigo-500 focus:bg-white outline-none transition font-bold text-slate-700 text-xs" placeholder="-" oninput="if(this.value!=='' && parseFloat(this.value)>${maxEsai}) this.value=${maxEsai}; window.koreksiTabelRowCalc('${s.id}')" onchange="window.koreksiTabelSaveRow('${s.id}', false)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.koreksiTabelSaveRow('${s.id}', true); }" onfocus="window.koreksiSyncSidebarFocus(${idx})">
+                            <input type="number" id="tbl_esai_${s.id}" value="${n.esai !== undefined ? n.esai : ''}" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-center focus:border-indigo-500 focus:bg-white outline-none transition font-bold text-slate-700 text-xs" placeholder="-" title="Max Esai: ${sCfg.max_esai}" oninput="window.clampKoreksiInput(this,'max_esai','${s.id}'); window.koreksiTabelRowCalc('${s.id}')" onchange="window.koreksiTabelSaveRow('${s.id}', false)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.koreksiTabelSaveRow('${s.id}', true); }" onfocus="window.koreksiSyncSidebarFocus(${idx})">
                         </td>
                         <td class="px-2 py-2 text-center border-r border-slate-50">
                             <div class="flex flex-col items-center justify-center leading-tight">
@@ -20098,8 +20196,11 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const esaiEl = document.getElementById('tbl_esai_' + sid);
             const pgInput = pgEl ? pgEl.value : '';
             const esaiInput = esaiEl ? esaiEl.value : '';
-            const maxPg = window.koreksiState.max_pg;
-            const maxEsai = window.koreksiState.max_esai;
+            const key = window.initKoreksiDB();
+            const studentObj = (db.students || []).find(s => String(s.id) === sid) || null;
+            const sCfg = window.getKoreksiEffectiveConfig(key, studentObj);
+            const maxPg = sCfg.max_pg;
+            const maxEsai = sCfg.max_esai;
             const maxTotal = maxPg + maxEsai;
             const kktp = window.getKktpForMapel(window.koreksiState.mapel);
 
@@ -20172,7 +20273,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const data = db.koreksi_ujian[key];
             if(!data) return;
             
-            const maxTotal = window.koreksiState.max_pg + window.koreksiState.max_esai;
+            const hdrCfg = window.getKoreksiEffectiveConfig(key, window.koreksiState.kelas);
             const kelasLabel = window.koreksiState.kelas ? ` | Kelas: ${window.koreksiState.kelas}` : '';
             const kelasFileSuffix = window.koreksiState.kelas ? `_Kelas_${window.koreksiState.kelas}` : '';
             
@@ -20187,8 +20288,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         <tr style="background-color: #f3f4f6;">
                             <th style="border: 1px solid #000; padding: 8px;">No</th>
                             <th style="border: 1px solid #000; padding: 8px; text-align: left;">Nama Siswa</th>
-                            <th style="border: 1px solid #000; padding: 8px;">PG (Max ${window.koreksiState.max_pg})</th>
-                            <th style="border: 1px solid #000; padding: 8px;">Esai (Max ${window.koreksiState.max_esai})</th>
+                            <th style="border: 1px solid #000; padding: 8px;">PG (Max ${hdrCfg.max_pg})</th>
+                            <th style="border: 1px solid #000; padding: 8px;">Esai (Max ${hdrCfg.max_esai})</th>
                             <th style="border: 1px solid #000; padding: 8px;">Nilai Akhir</th>
                         </tr>
                     </thead>
@@ -20196,12 +20297,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             `;
             
             students.forEach((s, i) => {
-                const n = data.nilai[s.id] || {pg:'', esai:''};
+                const n = data.nilai[String(s.id)] || data.nilai[s.id] || {pg:'', esai:''};
+                const sCfg = window.getKoreksiEffectiveConfig(key, s);
+                const sMaxTotal = sCfg.max_pg + sCfg.max_esai;
                 let final = '-';
                 if(n.pg !== '' || n.esai !== '') {
                     let p = parseFloat(n.pg)||0;
                     let e = parseFloat(n.esai)||0;
-                    final = Math.round(((p+e)/maxTotal)*100);
+                    final = sMaxTotal > 0 ? Math.round(((p+e)/sMaxTotal)*100) : 0;
                 }
                 html += `
                     <tr>
@@ -20237,7 +20340,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const data = db.koreksi_ujian[key];
             if(!data) return;
             
-            const maxTotal = window.koreksiState.max_pg + window.koreksiState.max_esai;
+            const hdrCfg = window.getKoreksiEffectiveConfig(key, window.koreksiState.kelas);
             const kelasRow = window.koreksiState.kelas ? `<tr><td colspan="5">Kelas: ${window.koreksiState.kelas}</td></tr>` : '';
             const kelasFileSuffix = window.koreksiState.kelas ? `_Kelas_${window.koreksiState.kelas}` : '';
             
@@ -20251,16 +20354,18 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 ${kelasRow}
                 <tr></tr>
                 <tr style="background-color: #d1d5db; font-weight: bold;">
-                    <th>No</th><th>Nama Siswa</th><th>PG (Max ${window.koreksiState.max_pg})</th><th>Esai (Max ${window.koreksiState.max_esai})</th><th>Nilai Akhir</th>
+                    <th>No</th><th>Nama Siswa</th><th>PG (Max ${hdrCfg.max_pg})</th><th>Esai (Max ${hdrCfg.max_esai})</th><th>Nilai Akhir</th>
                 </tr>`;
             
             students.forEach((s, i) => {
-                const n = data.nilai[s.id] || {pg:'', esai:''};
+                const n = data.nilai[String(s.id)] || data.nilai[s.id] || {pg:'', esai:''};
+                const sCfg = window.getKoreksiEffectiveConfig(key, s);
+                const sMaxTotal = sCfg.max_pg + sCfg.max_esai;
                 let final = '';
                 if(n.pg !== '' || n.esai !== '') {
                     let p = parseFloat(n.pg)||0;
                     let e = parseFloat(n.esai)||0;
-                    final = Math.round(((p+e)/maxTotal)*100);
+                    final = sMaxTotal > 0 ? Math.round(((p+e)/sMaxTotal)*100) : 0;
                 }
                 html += `<tr><td>${i+1}</td><td>${s.name}</td><td>${n.pg}</td><td>${n.esai}</td><td style="font-weight:bold;">${final}</td></tr>`;
             });
@@ -20340,7 +20445,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
 
             // Siapkan struktur legerData — simpan nilai mentah (raw float) agar bisa toggle
-            let legerData = students.map(s => ({ id: s.id, name: s.name, nilaiRaw: {}, total: 0, count: 0, average: 0, rank: 0 }));
+            let legerData = students.map(s => ({ id: s.id, name: s.name, kelas: s.kelas, nilaiRaw: {}, total: 0, count: 0, average: 0, rank: 0 }));
 
             const rType = window.koreksiState.rekap_jenis;
             let jenisList = []; // Daftar jenis_ujian yang akan diambil
@@ -20367,11 +20472,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         const key = jenSafe + '_' + mSafe;
                         const mData = db.koreksi_ujian ? db.koreksi_ujian[key] : null;
 
-                        if (mData && mData.nilai && mData.nilai[sd.id]) {
-                            const n = mData.nilai[sd.id];
-                            const maxPg   = mData.config?.max_pg   ?? 70;
-                            const maxEsai = mData.config?.max_esai ?? 30;
-                            const maxTotal = maxPg + maxEsai;
+                        if (mData && mData.nilai && (mData.nilai[String(sd.id)] || mData.nilai[sd.id])) {
+                            const n = mData.nilai[String(sd.id)] || mData.nilai[sd.id];
+                            const sCfg = window.getKoreksiEffectiveConfig(key, sd);
+                            const maxTotal = sCfg.max_pg + sCfg.max_esai;
                             if (n.pg !== '' || n.esai !== '') {
                                 let p = parseFloat(n.pg)   || 0;
                                 let e = parseFloat(n.esai) || 0;
