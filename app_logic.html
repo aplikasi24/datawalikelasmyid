@@ -15230,6 +15230,368 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }, 100);
         };
 
+        window.isRekapSemuaNilaiMode = window.isRekapSemuaNilaiMode || false;
+        window.rekapSemuaNilaiDetailMode = window.rekapSemuaNilaiDetailMode || 'rinci'; // 'rinci' | 'ringkas'
+
+        window.toggleRekapSemuaNilai = (forceState) => {
+            window.isRekapSemuaNilaiMode = (forceState === undefined) ? !window.isRekapSemuaNilaiMode : !!forceState;
+            navigateTo('nilai');
+        };
+
+        window.setRekapSemuaDetailMode = (mode) => {
+            window.rekapSemuaNilaiDetailMode = (mode === 'ringkas') ? 'ringkas' : 'rinci';
+            navigateTo('nilai');
+        };
+
+        window.openMapelDariRekap = (mapelId) => {
+            const match = (db.mapel || []).find(m => String(m.id) === String(mapelId));
+            window.currentMapelNilai = match ? match.id : mapelId;
+            try { localStorage.setItem('mwk_currentMapelNilai', window.currentMapelNilai); } catch (e) {}
+            window.isRekapSemuaNilaiMode = false;
+            navigateTo('nilai');
+        };
+
+        window.computeMapelStudentMetrics = (s, mapelId, semester = window.currentSemester) => {
+            const dataKey = String(semester) === '1' ? String(mapelId) : (String(mapelId) + '_smt' + String(semester));
+            const mapelBucket = (db.nilai && db.nilai[dataKey]) || {};
+            const n = mapelBucket[s.id] || {};
+            const p = (db.pengaturan_nilai && db.pengaturan_nilai[mapelId]) || {
+                rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70
+            };
+            const kktp = (p.kktp !== undefined && p.kktp !== null && p.kktp !== '') ? parseFloat(p.kktp) : 70;
+            const jmlTp = parseInt(p.jumlah_tp, 10) || 5;
+            const jmlLm = parseInt(p.jumlah_lm, 10) || 5;
+
+            let sumTP = 0, countTP = 0;
+            for (let i = 1; i <= jmlTp; i++) {
+                if (n[`tp${i}`] !== undefined && n[`tp${i}`] !== '') {
+                    const v = parseFloat(n[`tp${i}`]);
+                    if (!isNaN(v)) { sumTP += v; countTP++; }
+                }
+            }
+            const avgTP = countTP > 0 ? (sumTP / countTP) : null;
+
+            let sumLM = 0, countLM = 0;
+            for (let i = 1; i <= jmlLm; i++) {
+                if (n[`lm${i}`] !== undefined && n[`lm${i}`] !== '') {
+                    const v = parseFloat(n[`lm${i}`]);
+                    if (!isNaN(v)) { sumLM += v; countLM++; }
+                }
+            }
+            const avgLM = countLM > 0 ? (sumLM / countLM) : null;
+
+            const hasSts = n.sts !== undefined && n.sts !== '' && !isNaN(parseFloat(n.sts));
+            const hasSas = n.sas !== undefined && n.sas !== '' && !isNaN(parseFloat(n.sas));
+            const sts = hasSts ? parseFloat(n.sts) : null;
+            const sas = hasSas ? parseFloat(n.sas) : null;
+
+            const hasAnyVal = countTP > 0 || countLM > 0 || hasSts || hasSas;
+            let finalScore = null;
+            if (hasAnyVal) {
+                const lmVal = avgLM !== null ? avgLM : 0;
+                const stsVal = sts !== null ? sts : 0;
+                const sasVal = sas !== null ? sas : 0;
+                if (p.rumus === 'rata_rata') {
+                    finalScore = (lmVal + stsVal + sasVal) / 3;
+                } else {
+                    finalScore = (lmVal * ((p.bobot_lm || 0) / 100)) + (stsVal * ((p.bobot_sts || 0) / 100)) + (sasVal * ((p.bobot_sas || 0) / 100));
+                }
+            }
+
+            return { avgTP, countTP, avgLM, countLM, sts, sas, finalScore, hasAnyVal, kktp };
+        };
+
+        window.buildRekapSemuaNilaiData = (studentsToRender, semester = window.currentSemester) => {
+            const mapels = db.mapel || [];
+            const rows = (studentsToRender || []).map(s => {
+                const perMapel = {};
+                let sumFmt = 0, cntFmt = 0;
+                let sumLm = 0, cntLm = 0;
+                let sumSts = 0, cntSts = 0;
+                let sumSas = 0, cntSas = 0;
+                let sumRapor = 0, cntRapor = 0;
+
+                mapels.forEach(m => {
+                    const met = window.computeMapelStudentMetrics(s, m.id, semester);
+                    perMapel[m.id] = met;
+                    if (met.avgTP !== null) { sumFmt += met.avgTP; cntFmt++; }
+                    if (met.avgLM !== null) { sumLm += met.avgLM; cntLm++; }
+                    if (met.sts !== null) { sumSts += met.sts; cntSts++; }
+                    if (met.sas !== null) { sumSas += met.sas; cntSas++; }
+                    if (met.finalScore !== null) { sumRapor += met.finalScore; cntRapor++; }
+                });
+
+                const avgFormatif = cntFmt > 0 ? (sumFmt / cntFmt) : null;
+                const avgLM = cntLm > 0 ? (sumLm / cntLm) : null;
+                const avgSTS = cntSts > 0 ? (sumSts / cntSts) : null;
+                const avgSAS = cntSas > 0 ? (sumSas / cntSas) : null;
+                const jumlahRapor = cntRapor > 0 ? sumRapor : null;
+                const avgNilaiRapor = cntRapor > 0 ? (sumRapor / cntRapor) : null;
+
+                return {
+                    student: s,
+                    perMapel,
+                    avgFormatif,
+                    avgLM,
+                    avgSTS,
+                    avgSAS,
+                    jumlahRapor,
+                    avgNilaiRapor,
+                    cntRapor,
+                    rank: '-'
+                };
+            });
+
+            // Hitung peringkat berdasarkan Jumlah Nilai Rapor (tie-break Rata-rata Nilai Rapor)
+            const scored = rows.filter(r => r.jumlahRapor !== null).sort((a, b) => {
+                const diffJumlah = (b.jumlahRapor || 0) - (a.jumlahRapor || 0);
+                if (Math.abs(diffJumlah) > 1e-6) return diffJumlah;
+                return (b.avgNilaiRapor || 0) - (a.avgNilaiRapor || 0);
+            });
+            let curRank = 1;
+            for (let i = 0; i < scored.length; i++) {
+                if (i > 0) {
+                    const prev = scored[i - 1];
+                    const curr = scored[i];
+                    if (Math.abs((prev.jumlahRapor || 0) - (curr.jumlahRapor || 0)) > 1e-6 ||
+                        Math.abs((prev.avgNilaiRapor || 0) - (curr.avgNilaiRapor || 0)) > 1e-6) {
+                        curRank = i + 1;
+                    }
+                }
+                scored[i].rank = curRank;
+            }
+
+            return { mapels, rows };
+        };
+
+        window.downloadExcelRekapSemuaNilai = () => {
+            if (!db.mapel || db.mapel.length === 0) { alert('Belum ada mata pelajaran.'); return; }
+            window.currentKelasNilai = window.currentKelasNilai || 'Semua Kelas';
+            let studentsToExport = db.students || [];
+            if (window.currentKelasNilai !== 'Semua Kelas') {
+                studentsToExport = studentsToExport.filter(s => String(s.kelas || '-') === window.currentKelasNilai);
+            }
+            const sasLabel = String(window.currentSemester) === '1' ? 'SAS' : 'SAT';
+            const { mapels, rows } = window.buildRekapSemuaNilaiData(studentsToExport, window.currentSemester);
+
+            const isRinci = window.rekapSemuaNilaiDetailMode !== 'ringkas';
+            const rowTopHeaders = ['No', 'NISN', 'Nama Siswa', 'Kelas'];
+            const rowSubHeaders = ['', '', '', ''];
+            const merges = [
+                { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+                { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+                { s: { r: 0, c: 2 }, e: { r: 1, c: 2 } },
+                { s: { r: 0, c: 3 }, e: { r: 1, c: 3 } }
+            ];
+
+            let colCursor = 4;
+            mapels.forEach(m => {
+                if (isRinci) {
+                    rowTopHeaders.push(m.nama, '', '', '', '');
+                    rowSubHeaders.push('Fmt', 'LM', 'STS', sasLabel, 'Rapor');
+                    merges.push({ s: { r: 0, c: colCursor }, e: { r: 0, c: colCursor + 4 } });
+                    colCursor += 5;
+                } else {
+                    rowTopHeaders.push(m.nama);
+                    rowSubHeaders.push('Rapor');
+                    colCursor += 1;
+                }
+            });
+
+            rowTopHeaders.push('REKAP KESELURUHAN', '', '', '', '', '', '');
+            rowSubHeaders.push('Rata-rata Formatif', 'Rata-rata LM', 'Rata-rata STS', 'Rata-rata ' + sasLabel, 'Jumlah', 'Nilai Rapor', 'Rank');
+            merges.push({ s: { r: 0, c: colCursor }, e: { r: 0, c: colCursor + 6 } });
+
+            const roundVal = (v) => (v !== null && v !== undefined && !isNaN(v)) ? parseFloat(Number(v).toFixed(2)) : '';
+            const aoa = [rowTopHeaders, rowSubHeaders];
+            rows.forEach((r, idx) => {
+                const line = [idx + 1, r.student.nisn || '', r.student.name || '', r.student.kelas || ''];
+                mapels.forEach(m => {
+                    const met = r.perMapel[m.id] || {};
+                    if (isRinci) {
+                        line.push(roundVal(met.avgTP), roundVal(met.avgLM), roundVal(met.sts), roundVal(met.sas), roundVal(met.finalScore));
+                    } else {
+                        line.push(roundVal(met.finalScore));
+                    }
+                });
+                line.push(
+                    roundVal(r.avgFormatif),
+                    roundVal(r.avgLM),
+                    roundVal(r.avgSTS),
+                    roundVal(r.avgSAS),
+                    roundVal(r.jumlahRapor),
+                    roundVal(r.avgNilaiRapor),
+                    r.rank
+                );
+                aoa.push(line);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = merges;
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap Semua Nilai');
+            const kelasSuffix = window.currentKelasNilai !== 'Semua Kelas' ? '_' + window.currentKelasNilai.replace(/\s+/g, '_') : '';
+            XLSX.writeFile(wb, `Rekap_Semua_Nilai_Smt${window.currentSemester}${kelasSuffix}.xlsx`);
+        };
+
+        function renderRekapSemuaNilaiTable(studentsToRender) {
+            const sasLabel = String(window.currentSemester) === '1' ? 'SAS' : 'SAT';
+            const isRinci = window.rekapSemuaNilaiDetailMode !== 'ringkas';
+            const { mapels, rows } = window.buildRekapSemuaNilaiData(studentsToRender, window.currentSemester);
+
+            const fmtCell = (val, kktp) => {
+                if (val === null || val === undefined || isNaN(val)) return { text: '-', under: false };
+                return { text: window.formatNilaiStr(val), under: (kktp !== undefined && val < kktp) };
+            };
+
+            let mapelTopHeaders = '';
+            let mapelSubHeaders = '';
+            mapels.forEach(m => {
+                const escNama = String(m.nama || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const kktpM = window.getKktpForMapel(m.id);
+                if (isRinci) {
+                    mapelTopHeaders += `<th colspan="5" onclick="window.openMapelDariRekap('${m.id}')" class="py-1.5 px-2 text-center border border-gray-300 bg-indigo-100 text-indigo-900 font-bold cursor-pointer hover:bg-indigo-200 transition" title="Klik untuk membuka input nilai ${escNama} (KKTP: ${kktpM})">${escNama} <span class="text-[10px] font-normal text-indigo-700">(KKTP ${kktpM})</span></th>`;
+                    mapelSubHeaders += `
+                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-blue-50 text-blue-800 min-w-[46px]" title="Rata-rata Formatif (TP) ${escNama}">Fmt</th>
+                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-orange-50 text-orange-800 min-w-[46px]" title="Rata-rata Lingkup Materi (LM) ${escNama}">LM</th>
+                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-purple-50 text-purple-800 min-w-[46px]" title="STS ${escNama}">STS</th>
+                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-purple-50 text-purple-800 min-w-[46px]" title="${sasLabel} ${escNama}">${sasLabel}</th>
+                        <th class="py-1.5 px-1.5 text-center border border-gray-300 bg-sky-100 text-sky-900 font-bold min-w-[50px]" title="Nilai Rapor ${escNama}">Rapor</th>
+                    `;
+                } else {
+                    mapelTopHeaders += `<th onclick="window.openMapelDariRekap('${m.id}')" class="py-1.5 px-2 text-center border border-gray-300 bg-indigo-100 text-indigo-900 font-bold cursor-pointer hover:bg-indigo-200 transition min-w-[78px]" title="Klik untuk input nilai ${escNama}">${escNama}</th>`;
+                    mapelSubHeaders += `<th class="py-1.5 px-1.5 text-center border border-gray-300 bg-sky-100 text-sky-900 font-bold" title="KKTP ${kktpM}">Rapor <span class="text-[9px] font-normal text-gray-500">(${kktpM})</span></th>`;
+                }
+            });
+
+            const bodyHtml = rows.length === 0
+                ? `<tr><td colspan="${(isRinci ? mapels.length * 5 : mapels.length) + 9}" class="py-10 text-center text-gray-500">Belum ada data siswa pada kelas yang dipilih.</td></tr>`
+                : rows.map((r, idx) => {
+                    let mapelCells = '';
+                    mapels.forEach(m => {
+                        const met = r.perMapel[m.id] || {};
+                        const kktpM = met.kktp !== undefined ? met.kktp : 70;
+                        const cFmt = fmtCell(met.avgTP, kktpM);
+                        const cLm = fmtCell(met.avgLM, kktpM);
+                        const cSts = fmtCell(met.sts, kktpM);
+                        const cSas = fmtCell(met.sas, kktpM);
+                        const cRap = fmtCell(met.finalScore, kktpM);
+
+                        if (isRinci) {
+                            mapelCells += `
+                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cFmt.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cFmt.text}</td>
+                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cLm.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cLm.text}</td>
+                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cSts.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cSts.text}</td>
+                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cSas.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cSas.text}</td>
+                                <td class="py-2 px-1.5 text-center border border-gray-300 text-xs font-bold ${cRap.under ? 'bg-pink-200 text-pink-900' : 'bg-sky-50 text-sky-900'}">${cRap.text}</td>
+                            `;
+                        } else {
+                            mapelCells += `<td class="py-2 px-2 text-center border border-gray-300 text-sm font-bold ${cRap.under ? 'bg-pink-200 text-pink-900' : 'bg-sky-50/70 text-sky-900'}">${cRap.text}</td>`;
+                        }
+                    });
+
+                    const sFmt = fmtCell(r.avgFormatif);
+                    const sLm = fmtCell(r.avgLM);
+                    const sSts = fmtCell(r.avgSTS);
+                    const sSas = fmtCell(r.avgSAS);
+                    const sJml = fmtCell(r.jumlahRapor);
+                    const sRap = fmtCell(r.avgNilaiRapor);
+
+                    return `
+                        <tr class="hover:bg-indigo-50/40 transition-colors">
+                            <td class="py-2 px-2.5 text-center border border-gray-200 text-xs text-gray-600">${idx + 1}</td>
+                            <td class="py-2 px-3 border border-gray-200 sticky left-0 bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] whitespace-nowrap">
+                                <div class="font-semibold text-gray-800 text-xs sm:text-sm">${r.student.name || ''}</div>
+                                <div class="text-[10px] text-gray-400">Kelas ${r.student.kelas || '-'}</div>
+                            </td>
+                            ${mapelCells}
+                            <td class="py-2 px-2 text-center border border-gray-200 text-xs font-bold bg-green-50 text-green-800">${sFmt.text}</td>
+                            <td class="py-2 px-2 text-center border border-gray-200 text-xs font-bold bg-emerald-50 text-emerald-800">${sLm.text}</td>
+                            <td class="py-2 px-2 text-center border border-gray-200 text-xs font-bold bg-purple-50 text-purple-800">${sSts.text}</td>
+                            <td class="py-2 px-2 text-center border border-gray-200 text-xs font-bold bg-purple-50 text-purple-800">${sSas.text}</td>
+                            <td class="py-2 px-2.5 text-center border border-gray-200 text-sm font-extrabold bg-indigo-50 text-indigo-900">${sJml.text}</td>
+                            <td class="py-2 px-2.5 text-center border border-gray-200 text-sm font-extrabold bg-blue-100 text-blue-900">${sRap.text}</td>
+                            <td class="py-2 px-2.5 text-center border border-gray-200 text-sm font-extrabold bg-yellow-100 text-yellow-800">${r.rank}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+            // Hitung rata-rata kelas per kolom summary untuk baris footer
+            const calcColMean = (getter) => {
+                let s = 0, c = 0;
+                rows.forEach(r => { const v = getter(r); if (v !== null && v !== undefined && !isNaN(v)) { s += v; c++; } });
+                return c > 0 ? window.formatNilaiStr(s / c) : '-';
+            };
+            let tfootMapelCells = '';
+            mapels.forEach(m => {
+                if (isRinci) {
+                    tfootMapelCells += `
+                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.avgTP)}</td>
+                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.avgLM)}</td>
+                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.sts)}</td>
+                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.sas)}</td>
+                        <td class="py-2 px-1 text-center border border-gray-300 text-xs font-extrabold text-sky-900 bg-sky-100/70">${calcColMean(r => r.perMapel[m.id]?.finalScore)}</td>
+                    `;
+                } else {
+                    tfootMapelCells += `<td class="py-2 px-2 text-center border border-gray-300 text-xs font-extrabold text-sky-900 bg-sky-100/70">${calcColMean(r => r.perMapel[m.id]?.finalScore)}</td>`;
+                }
+            });
+
+            return `
+                <div class="px-3 py-2 bg-indigo-50/70 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs print-hide">
+                    <div class="flex items-center gap-2 text-indigo-900 font-bold">
+                        <i class="fas fa-layer-group text-indigo-600"></i>
+                        <span>Rekap Semua Nilai (${mapels.length} Pelajaran &bull; Semester ${window.currentSemester === '1' ? 'I (Ganjil)' : 'II (Genap)'})</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex rounded-lg border border-indigo-200 bg-white overflow-hidden">
+                            <button type="button" onclick="window.setRekapSemuaDetailMode('rinci')" class="px-2.5 py-1 text-[11px] font-bold ${isRinci ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}">Rinci (Fmt, LM, STS, ${sasLabel}, Rapor)</button>
+                            <button type="button" onclick="window.setRekapSemuaDetailMode('ringkas')" class="px-2.5 py-1 text-[11px] font-bold ${!isRinci ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}">Ringkas (Rapor Saja)</button>
+                        </div>
+                        <span class="text-[11px] text-pink-700 bg-pink-50 px-2 py-0.5 rounded border border-pink-200"><i class="fas fa-square text-pink-300 mr-1"></i>Di bawah KKTP</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto pb-4 print:overflow-visible print:w-full">
+                    <table id="table-rekap-semua-nilai" class="w-full text-left border-collapse border-t border-gray-200 whitespace-nowrap">
+                        <thead class="sticky top-0 z-20">
+                            <tr class="bg-gray-100 text-gray-700 text-xs border-b border-gray-200">
+                                <th rowspan="2" class="py-2 px-2.5 text-center border border-gray-200 w-10">No</th>
+                                <th rowspan="2" class="py-2 px-3 border border-gray-200 sticky left-0 bg-gray-100 z-30 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] min-w-[175px]">Nama Siswa</th>
+                                ${mapelTopHeaders}
+                                <th colspan="7" class="py-1.5 px-3 text-center border border-gray-300 bg-emerald-100 text-emerald-900 font-extrabold">REKAP SEMUA PELAJARAN</th>
+                            </tr>
+                            <tr class="bg-gray-50 text-gray-600 text-[11px] border-b border-gray-200">
+                                ${mapelSubHeaders}
+                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-green-100 text-green-800 font-bold" title="Rata-rata Formatif semua pelajaran">Rata-rata<br>Formatif</th>
+                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-emerald-100 text-emerald-800 font-bold" title="Rata-rata LM semua pelajaran">Rata-rata<br>LM</th>
+                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-purple-100 text-purple-800 font-bold" title="Rata-rata STS semua pelajaran">Rata-rata<br>STS</th>
+                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-purple-100 text-purple-800 font-bold" title="Rata-rata ${sasLabel} semua pelajaran">Rata-rata<br>${sasLabel}</th>
+                                <th class="py-1.5 px-2.5 text-center border border-gray-200 bg-indigo-200 text-indigo-900 font-extrabold" title="Jumlah Nilai Rapor semua pelajaran">Jumlah</th>
+                                <th class="py-1.5 px-2.5 text-center border border-gray-200 bg-blue-300 text-blue-900 font-extrabold" title="Rata-rata Nilai Rapor semua pelajaran">Nilai<br>Rapor</th>
+                                <th class="py-1.5 px-2.5 text-center border border-gray-200 bg-yellow-300 text-yellow-900 font-extrabold" title="Peringkat Siswa">Rank</th>
+                            </tr>
+                        </thead>
+                        <tbody>${bodyHtml}</tbody>
+                        ${rows.length > 0 ? `
+                        <tfoot class="bg-slate-100 border-t-2 border-gray-300">
+                            <tr>
+                                <td colspan="2" class="py-2 px-3 text-right font-extrabold text-xs text-slate-700 sticky left-0 bg-slate-100 z-10 border border-gray-200">Rata-rata Kelas</td>
+                                ${tfootMapelCells}
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-extrabold text-green-900 bg-green-100/70">${calcColMean(r => r.avgFormatif)}</td>
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-extrabold text-emerald-900 bg-emerald-100/70">${calcColMean(r => r.avgLM)}</td>
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-extrabold text-purple-900 bg-purple-100/70">${calcColMean(r => r.avgSTS)}</td>
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-extrabold text-purple-900 bg-purple-100/70">${calcColMean(r => r.avgSAS)}</td>
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-extrabold text-indigo-900 bg-indigo-100">${calcColMean(r => r.jumlahRapor)}</td>
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-extrabold text-blue-900 bg-blue-200/80">${calcColMean(r => r.avgNilaiRapor)}</td>
+                                <td class="py-2 px-2 text-center border border-gray-200 text-xs font-bold text-gray-500">-</td>
+                            </tr>
+                        </tfoot>
+                        ` : ''}
+                    </table>
+                </div>
+            `;
+        }
+
         function renderNilai() {
             if(db.mapel.length === 0) return `<div class="bg-yellow-50 text-yellow-800 p-6 rounded-2xl shadow-sm text-center font-bold border border-yellow-200 mt-10"><i class="fas fa-exclamation-triangle text-3xl mb-3 block"></i>Silakan tambah Mata Pelajaran terlebih dahulu di menu Mata Pelajaran!</div>`;
             
@@ -15242,6 +15604,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             let dataKey = window.currentSemester === '1' ? window.currentMapelNilai : window.currentMapelNilai + "_smt" + window.currentSemester;
             const p = db.pengaturan_nilai[window.currentMapelNilai] || { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
             const kktp = (p.kktp !== undefined && p.kktp !== null && p.kktp !== '') ? parseFloat(p.kktp) : 70;
+            const isRekapMode = !!window.isRekapSemuaNilaiMode;
             
             window.currentKelasNilai = window.currentKelasNilai || 'Semua Kelas';
             let uniqueClasses = [...new Set(db.students.map(s => String(s.kelas || '-')))].sort();
@@ -15255,119 +15618,153 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 studentsToRender = db.students.filter(s => String(s.kelas || '-') === window.currentKelasNilai);
             }
 
-            let scoreList = [];
-            studentsToRender.forEach((s) => {
-                const n = (db.nilai[dataKey] && db.nilai[dataKey][s.id]) || {};
-                let sumLM = 0, countLM = 0;
-                for(let i=1; i<=p.jumlah_lm; i++) {
-                    if(n[`lm${i}`] !== undefined && n[`lm${i}`] !== '') { sumLM += parseFloat(n[`lm${i}`]); countLM++; }
-                }
-                const avgLM = countLM > 0 ? (sumLM / countLM) : 0;
-                const sts = parseFloat(n['sts']) || 0;
-                const sas = parseFloat(n['sas']) || 0;
-                let finalScore = 0;
-                if(p.rumus === 'rata_rata') {
-                    finalScore = (avgLM + sts + sas) / 3;
-                } else {
-                    finalScore = (avgLM * (p.bobot_lm/100)) + (sts * (p.bobot_sts/100)) + (sas * (p.bobot_sas/100));
-                }
-                let hasValue = false;
-                if (countLM > 0 || n['sts'] !== undefined || n['sas'] !== undefined || Object.keys(n).some(k => k.startsWith('tp') && n[k] !== '')) hasValue = true;
-                scoreList.push({ id: s.id, score: hasValue ? finalScore : -1 });
-            });
-            scoreList.sort((a, b) => b.score - a.score);
-            let rankMap = {};
-            let currentRank = 1;
-            for (let i = 0; i < scoreList.length; i++) {
-                if (i > 0 && scoreList[i].score < scoreList[i-1].score) currentRank = i + 1;
-                rankMap[scoreList[i].id] = scoreList[i].score >= 0 ? currentRank : '-';
-            }
-            
-            const trs = studentsToRender.map((s, index) => {
-                const n = (db.nilai[dataKey] && db.nilai[dataKey][s.id]) || {};
-                
-                let tpInputs = '';
-                let sumTP = 0, countTP = 0;
-                for(let i=1; i<=p.jumlah_tp; i++) {
-                    const tpValStr = n[`tp${i}`] !== undefined ? n[`tp${i}`] : '';
-                    let isUnder = false;
-                    if(tpValStr !== '') {
-                        sumTP += parseFloat(tpValStr);
-                        countTP++;
-                        if(parseFloat(tpValStr) < kktp) isUnder = true;
+            let tableSectionHtml = '';
+            if (isRekapMode) {
+                tableSectionHtml = renderRekapSemuaNilaiTable(studentsToRender);
+            } else {
+                let scoreList = [];
+                studentsToRender.forEach((s) => {
+                    const n = (db.nilai[dataKey] && db.nilai[dataKey][s.id]) || {};
+                    let sumLM = 0, countLM = 0;
+                    for(let i=1; i<=p.jumlah_lm; i++) {
+                        if(n[`lm${i}`] !== undefined && n[`lm${i}`] !== '') { sumLM += parseFloat(n[`lm${i}`]); countLM++; }
                     }
-                    const bgClass = isUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-gray-800';
-                    const tdBgClass = isUnder ? 'bg-pink-100 border-pink-200' : 'border-gray-200';
-                    tpInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${i-1}" onkeydown="window.handleGridNav(event, ${index}, ${i-1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-blue-500 rounded" value="${tpValStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'tp${i}', this.value)"></td>`;
-                }
-                const avgTP = countTP > 0 ? (sumTP / countTP) : 0;
-                const isAvgTpUnder = countTP > 0 && avgTP < kktp;
-                const avgTpCellClass = isAvgTpUnder ? 'bg-pink-200 text-pink-900 font-extrabold border-pink-300' : 'bg-green-100 text-green-800 font-bold border-gray-200';
-                
-                let lmInputs = '';
-                let sumLM = 0, countLM = 0;
-                for(let i=1; i<=p.jumlah_lm; i++) {
-                    const lmValStr = n[`lm${i}`] !== undefined ? n[`lm${i}`] : '';
-                    let isUnder = false;
-                    if(lmValStr !== '') {
-                        sumLM += parseFloat(lmValStr);
-                        countLM++;
-                        if(parseFloat(lmValStr) < kktp) isUnder = true;
+                    const avgLM = countLM > 0 ? (sumLM / countLM) : 0;
+                    const sts = parseFloat(n['sts']) || 0;
+                    const sas = parseFloat(n['sas']) || 0;
+                    let finalScore = 0;
+                    if(p.rumus === 'rata_rata') {
+                        finalScore = (avgLM + sts + sas) / 3;
+                    } else {
+                        finalScore = (avgLM * (p.bobot_lm/100)) + (sts * (p.bobot_sts/100)) + (sas * (p.bobot_sas/100));
                     }
-                    const bgClass = isUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-gray-800';
-                    const tdBgClass = isUnder ? 'bg-pink-100 border-pink-200' : 'bg-orange-50 border-gray-200';
-                    lmInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + i - 1}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + i - 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-orange-500 rounded" value="${lmValStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'lm${i}', this.value)"></td>`;
-                }
-                const avgLM = countLM > 0 ? (sumLM / countLM) : 0;
-                const isAvgLmUnder = countLM > 0 && avgLM < kktp;
-                const avgLmCellClass = isAvgLmUnder ? 'bg-pink-200 text-pink-900 font-extrabold border-pink-300' : 'bg-green-100 text-green-800 font-bold border-gray-200';
-                
-                const stsStr = n['sts'] !== undefined ? n['sts'] : '';
-                const isStsUnder = stsStr !== '' && parseFloat(stsStr) < kktp;
-                const stsBgClass = isStsUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-purple-700 font-bold';
-                const stsTdBgClass = isStsUnder ? 'bg-pink-100 border-pink-200' : 'bg-purple-50 border-gray-200';
-
-                const sasStr = n['sas'] !== undefined ? n['sas'] : '';
-                const isSasUnder = sasStr !== '' && parseFloat(sasStr) < kktp;
-                const sasBgClass = isSasUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-purple-700 font-bold';
-                const sasTdBgClass = isSasUnder ? 'bg-pink-100 border-pink-200' : 'bg-purple-50 border-gray-200';
-
-                const sts = parseFloat(n['sts']) || 0;
-                const sas = parseFloat(n['sas']) || 0;
-                let countSAS = 0;
-                if(n['sts'] !== undefined && n['sts'] !== '') countSAS++;
-                if(n['sas'] !== undefined && n['sas'] !== '') countSAS++;
-                const avgSAS = countSAS > 0 ? ((sts + sas) / countSAS) : 0;
-                const isAvgSasUnder = countSAS > 0 && avgSAS < kktp;
-                const avgSasCellClass = isAvgSasUnder ? 'bg-pink-200 text-pink-900 font-extrabold border-pink-300' : 'bg-green-100 text-green-800 font-bold border-gray-200';
-                
-                let finalScore = 0;
-                if(p.rumus === 'rata_rata') {
-                    finalScore = (avgLM + sts + sas) / 3;
-                } else {
-                    finalScore = (avgLM * (p.bobot_lm/100)) + (sts * (p.bobot_sts/100)) + (sas * (p.bobot_sas/100));
+                    let hasValue = false;
+                    if (countLM > 0 || n['sts'] !== undefined || n['sas'] !== undefined || Object.keys(n).some(k => k.startsWith('tp') && n[k] !== '')) hasValue = true;
+                    scoreList.push({ id: s.id, score: hasValue ? finalScore : -1 });
+                });
+                scoreList.sort((a, b) => b.score - a.score);
+                let rankMap = {};
+                let currentRank = 1;
+                for (let i = 0; i < scoreList.length; i++) {
+                    if (i > 0 && scoreList[i].score < scoreList[i-1].score) currentRank = i + 1;
+                    rankMap[scoreList[i].id] = scoreList[i].score >= 0 ? currentRank : '-';
                 }
                 
-                let hasAnyVal = countLM > 0 || countSAS > 0 || countTP > 0;
-                const isRaporUnder = hasAnyVal && finalScore < kktp;
-                const raporCellClass = isRaporUnder ? 'bg-pink-200 text-pink-900 border-pink-300 font-bold' : 'bg-blue-100 text-blue-900 border-gray-200 font-bold';
+                const trs = studentsToRender.map((s, index) => {
+                    const n = (db.nilai[dataKey] && db.nilai[dataKey][s.id]) || {};
+                    
+                    let tpInputs = '';
+                    let sumTP = 0, countTP = 0;
+                    for(let i=1; i<=p.jumlah_tp; i++) {
+                        const tpValStr = n[`tp${i}`] !== undefined ? n[`tp${i}`] : '';
+                        let isUnder = false;
+                        if(tpValStr !== '') {
+                            sumTP += parseFloat(tpValStr);
+                            countTP++;
+                            if(parseFloat(tpValStr) < kktp) isUnder = true;
+                        }
+                        const bgClass = isUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-gray-800';
+                        const tdBgClass = isUnder ? 'bg-pink-100 border-pink-200' : 'border-gray-200';
+                        tpInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${i-1}" onkeydown="window.handleGridNav(event, ${index}, ${i-1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-blue-500 rounded" value="${tpValStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'tp${i}', this.value)"></td>`;
+                    }
+                    const avgTP = countTP > 0 ? (sumTP / countTP) : 0;
+                    const isAvgTpUnder = countTP > 0 && avgTP < kktp;
+                    const avgTpCellClass = isAvgTpUnder ? 'bg-pink-200 text-pink-900 font-extrabold border-pink-300' : 'bg-green-100 text-green-800 font-bold border-gray-200';
+                    
+                    let lmInputs = '';
+                    let sumLM = 0, countLM = 0;
+                    for(let i=1; i<=p.jumlah_lm; i++) {
+                        const lmValStr = n[`lm${i}`] !== undefined ? n[`lm${i}`] : '';
+                        let isUnder = false;
+                        if(lmValStr !== '') {
+                            sumLM += parseFloat(lmValStr);
+                            countLM++;
+                            if(parseFloat(lmValStr) < kktp) isUnder = true;
+                        }
+                        const bgClass = isUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-gray-800';
+                        const tdBgClass = isUnder ? 'bg-pink-100 border-pink-200' : 'bg-orange-50 border-gray-200';
+                        lmInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + i - 1}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + i - 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-orange-500 rounded" value="${lmValStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'lm${i}', this.value)"></td>`;
+                    }
+                    const avgLM = countLM > 0 ? (sumLM / countLM) : 0;
+                    const isAvgLmUnder = countLM > 0 && avgLM < kktp;
+                    const avgLmCellClass = isAvgLmUnder ? 'bg-pink-200 text-pink-900 font-extrabold border-pink-300' : 'bg-green-100 text-green-800 font-bold border-gray-200';
+                    
+                    const stsStr = n['sts'] !== undefined ? n['sts'] : '';
+                    const isStsUnder = stsStr !== '' && parseFloat(stsStr) < kktp;
+                    const stsBgClass = isStsUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-purple-700 font-bold';
+                    const stsTdBgClass = isStsUnder ? 'bg-pink-100 border-pink-200' : 'bg-purple-50 border-gray-200';
 
-                return `
-                    <tr class="hover:bg-blue-50 transition-colors">
-                        <td class="py-2 px-3 text-center border border-gray-200 text-sm">${index + 1}</td>
-                        <td class="py-2 px-3 font-medium border border-gray-200 text-gray-800 text-sm whitespace-nowrap sticky left-0 bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] group-hover:bg-blue-50">${s.name}</td>
-                        ${tpInputs}
-                        <td class="p-1 border text-center text-sm ${avgTpCellClass}" id="avg_tp_${s.id}">${countTP > 0 ? window.formatNilaiStr(avgTP) : ''}</td>
-                        ${lmInputs}
-                        <td class="p-1 border text-center text-sm ${avgLmCellClass}" id="avg_lm_${s.id}">${countLM > 0 ? window.formatNilaiStr(avgLM) : ''}</td>
-                        <td class="p-1 border ${stsTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${stsBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${stsStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'sts', this.value)"></td>
-                        <td class="p-1 border ${sasTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm + 1}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm + 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${sasBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${sasStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'sas', this.value)"></td>
-                        <td class="p-1 border text-center text-sm ${avgSasCellClass}" id="avg_sas_${s.id}">${countSAS > 0 ? window.formatNilaiStr(avgSAS) : ''}</td>
-                        <td class="py-2 px-3 text-center border font-bold text-lg ${raporCellClass}" id="rapor_${s.id}">${window.formatNilaiStr(finalScore)}</td>
-                        <td class="py-2 px-3 text-center border border-gray-200 font-bold text-lg text-yellow-700 bg-yellow-100" id="rank_${s.id}">${rankMap[s.id]}</td>
-                    </tr>
+                    const sasStr = n['sas'] !== undefined ? n['sas'] : '';
+                    const isSasUnder = sasStr !== '' && parseFloat(sasStr) < kktp;
+                    const sasBgClass = isSasUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-purple-700 font-bold';
+                    const sasTdBgClass = isSasUnder ? 'bg-pink-100 border-pink-200' : 'bg-purple-50 border-gray-200';
+
+                    const sts = parseFloat(n['sts']) || 0;
+                    const sas = parseFloat(n['sas']) || 0;
+                    let countSAS = 0;
+                    if(n['sts'] !== undefined && n['sts'] !== '') countSAS++;
+                    if(n['sas'] !== undefined && n['sas'] !== '') countSAS++;
+                    const avgSAS = countSAS > 0 ? ((sts + sas) / countSAS) : 0;
+                    const isAvgSasUnder = countSAS > 0 && avgSAS < kktp;
+                    const avgSasCellClass = isAvgSasUnder ? 'bg-pink-200 text-pink-900 font-extrabold border-pink-300' : 'bg-green-100 text-green-800 font-bold border-gray-200';
+                    
+                    let finalScore = 0;
+                    if(p.rumus === 'rata_rata') {
+                        finalScore = (avgLM + sts + sas) / 3;
+                    } else {
+                        finalScore = (avgLM * (p.bobot_lm/100)) + (sts * (p.bobot_sts/100)) + (sas * (p.bobot_sas/100));
+                    }
+                    
+                    let hasAnyVal = countLM > 0 || countSAS > 0 || countTP > 0;
+                    const isRaporUnder = hasAnyVal && finalScore < kktp;
+                    const raporCellClass = isRaporUnder ? 'bg-pink-200 text-pink-900 border-pink-300 font-bold' : 'bg-blue-100 text-blue-900 border-gray-200 font-bold';
+
+                    return `
+                        <tr class="hover:bg-blue-50 transition-colors">
+                            <td class="py-2 px-3 text-center border border-gray-200 text-sm">${index + 1}</td>
+                            <td class="py-2 px-3 font-medium border border-gray-200 text-gray-800 text-sm whitespace-nowrap sticky left-0 bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] group-hover:bg-blue-50">${s.name}</td>
+                            ${tpInputs}
+                            <td class="p-1 border text-center text-sm ${avgTpCellClass}" id="avg_tp_${s.id}">${countTP > 0 ? window.formatNilaiStr(avgTP) : ''}</td>
+                            ${lmInputs}
+                            <td class="p-1 border text-center text-sm ${avgLmCellClass}" id="avg_lm_${s.id}">${countLM > 0 ? window.formatNilaiStr(avgLM) : ''}</td>
+                            <td class="p-1 border ${stsTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${stsBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${stsStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'sts', this.value)"></td>
+                            <td class="p-1 border ${sasTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm + 1}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm + 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${sasBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${sasStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'sas', this.value)"></td>
+                            <td class="p-1 border text-center text-sm ${avgSasCellClass}" id="avg_sas_${s.id}">${countSAS > 0 ? window.formatNilaiStr(avgSAS) : ''}</td>
+                            <td class="py-2 px-3 text-center border font-bold text-lg ${raporCellClass}" id="rapor_${s.id}">${window.formatNilaiStr(finalScore)}</td>
+                            <td class="py-2 px-3 text-center border border-gray-200 font-bold text-lg text-yellow-700 bg-yellow-100" id="rank_${s.id}">${rankMap[s.id]}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tableSectionHtml = `
+                    <div class="overflow-x-auto pb-4 print:overflow-visible print:w-full">
+                        <table id="table-nilai-data" class="w-full text-left border-collapse border-t border-gray-200" onpaste="window.handlePasteGridData(event)">
+                            <thead class="sticky top-0 z-20">
+                                <tr class="bg-gray-100 text-gray-700 text-xs border-b border-gray-200">
+                                    <th rowspan="2" class="py-2 px-3 text-center border border-gray-200 w-10 shadow-[0_2px_0_0_#e5e7eb]">No</th>
+                                    <th rowspan="2" class="py-2 px-3 border border-gray-200 sticky left-0 bg-gray-100 z-30 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] w-48">Nama Siswa</th>
+                                    <th colspan="${p.jumlah_tp + 1}" class="py-2 px-3 text-center border border-gray-200 text-blue-800 bg-blue-100 shadow-[0_2px_0_0_#e5e7eb]">ASESMEN FORMATIF</th>
+                                    <th colspan="${p.jumlah_lm + 4}" class="py-2 px-3 text-center border border-gray-200 text-purple-900 bg-purple-200 shadow-[0_2px_0_0_#e5e7eb] font-bold">ASESMEN SUMATIF</th>
+                                    <th rowspan="2" class="py-2 px-3 text-center border border-gray-200 text-blue-900 bg-blue-300 font-bold text-sm shadow-inner z-20">NILAI RAPOR</th>
+                                    <th rowspan="2" class="py-2 px-3 text-center border border-gray-200 text-yellow-900 bg-yellow-300 font-bold text-sm shadow-inner z-20">RANK</th>
+                                </tr>
+                                <tr class="bg-gray-50 text-gray-600 text-xs border-b border-gray-200">
+                                    ${Array.from({length: p.jumlah_tp}, (_, i) => i + 1).map(i => `<th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-blue-50 shadow-[0_2px_0_0_#e5e7eb]" title="Tujuan Pembelajaran ${i}">TP ${i}</th>`).join('')}
+                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[60px] bg-green-100 text-green-800 shadow-[0_2px_0_0_#e5e7eb]" title="Rata-rata Formatif">Rata-rata</th>
+                                    ${Array.from({length: p.jumlah_lm}, (_, i) => i + 1).map(i => `<th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-orange-100 shadow-[0_2px_0_0_#e5e7eb]" title="Lingkup Materi ${i}">LM ${i}</th>`).join('')}
+                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[60px] bg-green-100 text-green-800 shadow-[0_2px_0_0_#e5e7eb]" title="Rata-rata Lingkup Materi">Rata-rata LM</th>
+                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-purple-100 shadow-[0_2px_0_0_#e5e7eb]" title="Sumatif Tengah Semester">STS</th>
+                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-purple-100 shadow-[0_2px_0_0_#e5e7eb]" title="${window.currentSemester === '1' ? 'Sumatif Akhir Semester' : 'Sumatif Akhir Tahun'}">${window.currentSemester === '1' ? 'SAS' : 'SAT'}</th>
+                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[60px] bg-green-100 text-green-800 shadow-[0_2px_0_0_#e5e7eb]" title="Rata-rata STS dan ${window.currentSemester === '1' ? 'SAS' : 'SAT'}">Rata-rata</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${trs}
+                            </tbody>
+                        </table>
+                    </div>
                 `;
-            }).join('');
+            }
 
             return `
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
@@ -15389,12 +15786,12 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-gray-700 mb-1"><i class="fas fa-book mr-2 text-blue-500"></i>Mata Pelajaran</label>
-                                    <select onchange="window.setMapelNilai(event)" class="w-full border border-gray-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50 font-medium text-gray-800 cursor-pointer text-sm">
+                                    <select onchange="window.setMapelNilai(event); window.isRekapSemuaNilaiMode=false;" class="w-full border border-gray-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50 font-medium text-gray-800 cursor-pointer text-sm">
                                         ${mapelOptions}
                                     </select>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-3 gap-2 mt-1 pt-1 border-t border-gray-100">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1 pt-1 border-t border-gray-100">
                                 <div>
                                     <label class="block text-[11px] font-bold text-gray-500 mb-0.5">Jml. TP (Formatif)</label>
                                     <input type="number" min="1" max="20" value="${p.jumlah_tp}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'jumlah_tp', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
@@ -15406,6 +15803,13 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 <div>
                                     <label class="block text-[11px] font-bold text-pink-700 mb-0.5" title="Kriteria Ketercapaian Tujuan Pembelajaran"><i class="fas fa-flag text-pink-500 mr-0.5"></i>Nilai KKTP</label>
                                     <input type="number" min="0" max="100" value="${p.kktp !== undefined ? p.kktp : 70}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'kktp', this.value)" class="w-full border border-pink-300 rounded p-1 text-center text-sm font-bold text-pink-700 focus:ring-2 focus:ring-pink-500 outline-none bg-pink-50" placeholder="70">
+                                </div>
+                                <div class="flex flex-col justify-end">
+                                    <label class="block text-[11px] font-bold text-indigo-700 mb-0.5 truncate" title="Tampilkan Rekap Nilai Semua Mata Pelajaran"><i class="fas fa-layer-group text-indigo-500 mr-0.5"></i>Semua Mapel</label>
+                                    <button type="button" id="btn-rekap-semua-nilai" onclick="window.toggleRekapSemuaNilai()" class="w-full px-2 py-1.5 rounded text-xs font-bold transition shadow-sm flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${isRekapMode ? 'bg-indigo-600 text-white hover:bg-indigo-700 ring-2 ring-indigo-300' : 'bg-indigo-50 text-indigo-700 border border-indigo-300 hover:bg-indigo-100'}" title="${isRekapMode ? 'Kembali ke Input Nilai per Mapel' : 'Buka Rekap Semua Nilai Pelajaran'}">
+                                        <i class="fas ${isRekapMode ? 'fa-arrow-left' : 'fa-table'}"></i>
+                                        <span>${isRekapMode ? 'Input Mapel' : 'Rekap semua Nilai'}</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -15435,50 +15839,30 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 </div>
                             ` : ''}
                             <div class="mt-2 pt-2 border-t border-gray-100 grid grid-cols-2 md:flex md:justify-end gap-2 w-full">
-                                <button onclick="window.downloadExcelNilai(true)" class="bg-green-100 text-green-700 hover:bg-green-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-file-excel"></i> Template Kosong</button>
-                                <button onclick="window.downloadExcelNilai(false)" class="bg-blue-100 text-blue-700 hover:bg-blue-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-download"></i> Unduh Excel</button>
-                                <label class="bg-purple-100 text-purple-700 hover:bg-purple-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer mb-0">
-                                    <i class="fas fa-upload"></i> Impor Excel
-                                    <input type="file" accept=".xlsx, .xls" class="hidden" onchange="window.importNilaiExcel(event)">
-                                </label>
-                                <button onclick="window.cetakNilaiPDF()" class="bg-red-100 text-red-700 hover:bg-red-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                                ${isRekapMode ? `
+                                    <button onclick="window.downloadExcelRekapSemuaNilai()" class="bg-blue-100 text-blue-700 hover:bg-blue-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-download"></i> Unduh Excel Rekap</button>
+                                    <button onclick="window.cetakNilaiPDF()" class="bg-red-100 text-red-700 hover:bg-red-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                                ` : `
+                                    <button onclick="window.downloadExcelNilai(true)" class="bg-green-100 text-green-700 hover:bg-green-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-file-excel"></i> Template Kosong</button>
+                                    <button onclick="window.downloadExcelNilai(false)" class="bg-blue-100 text-blue-700 hover:bg-blue-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-download"></i> Unduh Excel</button>
+                                    <label class="bg-purple-100 text-purple-700 hover:bg-purple-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer mb-0">
+                                        <i class="fas fa-upload"></i> Impor Excel
+                                        <input type="file" accept=".xlsx, .xls" class="hidden" onchange="window.importNilaiExcel(event)">
+                                    </label>
+                                    <button onclick="window.cetakNilaiPDF()" class="bg-red-100 text-red-700 hover:bg-red-200 px-2 py-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                                `}
                             </div>
                         </div>
                     </div>
                     
                     <div class="hidden print-show text-center mb-6 pt-4">
-                        <h2 class="text-2xl font-bold uppercase underline">Daftar Nilai Siswa</h2>
-                        <h3 class="text-lg font-semibold mt-1">Mata Pelajaran: ${db.mapel.find(m => m.id === window.currentMapelNilai)?.nama || ''}</h3>
-                        <p class="text-gray-800 font-bold mb-1 mt-1 text-[15px]">Kelas: ${db.pengaturan?.kelas || '......'} &nbsp;|&nbsp; Semester: ${window.currentSemester === '1' ? 'I (Ganjil)' : 'II (Genap)'} &nbsp;|&nbsp; Tahun Ajaran: ${db.pengaturan?.tapel || '.....................'}</p>
+                        <h2 class="text-2xl font-bold uppercase underline">${isRekapMode ? 'Rekap Semua Nilai Mata Pelajaran' : 'Daftar Nilai Siswa'}</h2>
+                        ${isRekapMode ? '' : `<h3 class="text-lg font-semibold mt-1">Mata Pelajaran: ${db.mapel.find(m => m.id === window.currentMapelNilai)?.nama || ''}</h3>`}
+                        <p class="text-gray-800 font-bold mb-1 mt-1 text-[15px]">Kelas: ${window.currentKelasNilai !== 'Semua Kelas' ? window.currentKelasNilai : (db.pengaturan?.kelas || 'Semua Kelas')} &nbsp;|&nbsp; Semester: ${window.currentSemester === '1' ? 'I (Ganjil)' : 'II (Genap)'} &nbsp;|&nbsp; Tahun Ajaran: ${db.pengaturan?.tapel || '.....................'}</p>
                         <p class="text-gray-600">${db.pengaturan?.sekolah || ''}</p>
                     </div>
                     
-                    <div class="overflow-x-auto pb-4 print:overflow-visible print:w-full">
-                        <table id="table-nilai-data" class="w-full text-left border-collapse border-t border-gray-200" onpaste="window.handlePasteGridData(event)">
-                            <thead class="sticky top-0 z-20">
-                                <tr class="bg-gray-100 text-gray-700 text-xs border-b border-gray-200">
-                                    <th rowspan="2" class="py-2 px-3 text-center border border-gray-200 w-10 shadow-[0_2px_0_0_#e5e7eb]">No</th>
-                                    <th rowspan="2" class="py-2 px-3 border border-gray-200 sticky left-0 bg-gray-100 z-30 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] w-48">Nama Siswa</th>
-                                    <th colspan="${p.jumlah_tp + 1}" class="py-2 px-3 text-center border border-gray-200 text-blue-800 bg-blue-100 shadow-[0_2px_0_0_#e5e7eb]">ASESMEN FORMATIF</th>
-                                    <th colspan="${p.jumlah_lm + 4}" class="py-2 px-3 text-center border border-gray-200 text-purple-900 bg-purple-200 shadow-[0_2px_0_0_#e5e7eb] font-bold">ASESMEN SUMATIF</th>
-                                    <th rowspan="2" class="py-2 px-3 text-center border border-gray-200 text-blue-900 bg-blue-300 font-bold text-sm shadow-inner z-20">NILAI RAPOR</th>
-                                    <th rowspan="2" class="py-2 px-3 text-center border border-gray-200 text-yellow-900 bg-yellow-300 font-bold text-sm shadow-inner z-20">RANK</th>
-                                </tr>
-                                <tr class="bg-gray-50 text-gray-600 text-xs border-b border-gray-200">
-                                    ${Array.from({length: p.jumlah_tp}, (_, i) => i + 1).map(i => `<th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-blue-50 shadow-[0_2px_0_0_#e5e7eb]" title="Tujuan Pembelajaran ${i}">TP ${i}</th>`).join('')}
-                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[60px] bg-green-100 text-green-800 shadow-[0_2px_0_0_#e5e7eb]" title="Rata-rata Formatif">Rata-rata</th>
-                                    ${Array.from({length: p.jumlah_lm}, (_, i) => i + 1).map(i => `<th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-orange-100 shadow-[0_2px_0_0_#e5e7eb]" title="Lingkup Materi ${i}">LM ${i}</th>`).join('')}
-                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[60px] bg-green-100 text-green-800 shadow-[0_2px_0_0_#e5e7eb]" title="Rata-rata Lingkup Materi">Rata-rata LM</th>
-                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-purple-100 shadow-[0_2px_0_0_#e5e7eb]" title="Sumatif Tengah Semester">STS</th>
-                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[50px] bg-purple-100 shadow-[0_2px_0_0_#e5e7eb]" title="${window.currentSemester === '1' ? 'Sumatif Akhir Semester' : 'Sumatif Akhir Tahun'}">${window.currentSemester === '1' ? 'SAS' : 'SAT'}</th>
-                                    <th class="py-2 px-1 text-center border border-gray-200 min-w-[60px] bg-green-100 text-green-800 shadow-[0_2px_0_0_#e5e7eb]" title="Rata-rata STS dan ${window.currentSemester === '1' ? 'SAS' : 'SAT'}">Rata-rata</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${trs}
-                            </tbody>
-                        </table>
-                    </div>
+                    ${tableSectionHtml}
                     
                     <div class="hidden print-show mt-12 w-full text-sm page-break-inside-avoid" style="page-break-inside: avoid;">
                         <table class="w-full text-center">
@@ -15503,8 +15887,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 </div>
                 
                 <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-xl shadow-sm text-sm text-blue-800 print-hide">
-                    <h4 class="font-bold mb-1"><i class="fas fa-info-circle mr-2"></i>Informasi Auto-Save</h4>
-                    <p>Semua nilai yang Anda ketik akan <strong>langsung tersimpan secara otomatis</strong>. Anda tidak perlu mencari tombol simpan. Cukup ketik dan pindah ke kolom lain. Rumus Nilai Rapor juga akan terhitung secara langsung!</p>
+                    <h4 class="font-bold mb-1"><i class="fas fa-info-circle mr-2"></i>${isRekapMode ? 'Informasi Rekap Semua Nilai' : 'Informasi Auto-Save'}</h4>
+                    <p>${isRekapMode ? 'Tabel ini merangkum <strong>Rata-rata Formatif, Rata-rata LM, STS, SAS/SAT, Jumlah, Nilai Rapor, dan Rank</strong> dari seluruh mata pelajaran yang ada. Klik nama mata pelajaran pada header kolom untuk kembali membuka input nilainya.' : 'Semua nilai yang Anda ketik akan <strong>langsung tersimpan secara otomatis</strong>. Anda tidak perlu mencari tombol simpan. Cukup ketik dan pindah ke kolom lain. Rumus Nilai Rapor juga akan terhitung secara langsung!'}</p>
                 </div>
             `;
         }
