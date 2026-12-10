@@ -4373,25 +4373,42 @@ ${formatInstruction}`;
             const style = document.createElement('style');
             style.id = 'siswa-excel-styles';
             style.textContent = `
-                #table-siswa-data .grid-input[readonly] {
+                #table-siswa-data .siswa-cell {
                     user-select: none;
                     -webkit-user-select: none;
+                    outline: none;
                 }
-                #table-siswa-data .grid-input[readonly]::selection {
-                    background: transparent;
-                }
-                #table-siswa-data .grid-input.selected:not(.is-editing) {
+                #table-siswa-data .siswa-cell.selected:not(.is-editing) {
                     background-color: #dbeafe !important;
                     outline: 2px solid #1d6f42 !important;
                     outline-offset: -2px;
+                    z-index: 10;
+                    position: relative;
                 }
-                #table-siswa-data .grid-input.is-editing {
-                    outline: none !important;
+                #table-siswa-data .siswa-cell.is-editing {
+                    padding: 0 !important;
+                    background-color: #ffffff !important;
                     box-shadow: inset 0 0 0 2px #1d6f42 !important;
+                    z-index: 15;
+                    position: relative;
                 }
-                #table-siswa-data tr[data-draft="true"] .grid-input:not(.selected):not(.is-editing)::placeholder {
+                #siswa-cell-editor {
+                    width: 100%;
+                    height: 30px;
+                    padding: 0 8px;
+                    font-size: 12px;
+                    line-height: 30px;
+                    background: #ffffff;
+                    color: #0f172a;
+                    border: none;
+                    outline: none;
+                    display: block;
+                }
+                #table-siswa-data tr[data-draft="true"] .siswa-cell:not(.is-editing):empty::before {
+                    content: attr(data-placeholder);
                     color: #cbd5e1;
                     font-style: italic;
+                    font-weight: 400;
                 }
             `;
             document.head.appendChild(style);
@@ -4663,11 +4680,70 @@ ${formatInstruction}`;
             reader.readAsArrayBuffer(file);
         };
 
+        window.siswaEditMode = window.siswaEditMode === true ? true : false;
+        window._siswaUndoStack = window._siswaUndoStack || [];
+        window._siswaRedoStack = window._siswaRedoStack || [];
+
+        window.cloneSiswaStudentsSnapshot = () => {
+            return (db.students || []).map(s => ({ ...s }));
+        };
+
+        window.areSiswaSnapshotsEqual = (a, b) => {
+            if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+            for (let i = 0; i < a.length; i++) {
+                const x = a[i], y = b[i];
+                if (String(x.id) !== String(y.id)) return false;
+                for (let c = 0; c < window.SISWA_GRID_COLUMNS.length; c++) {
+                    const k = window.SISWA_GRID_COLUMNS[c].key;
+                    if (String(x[k] || '') !== String(y[k] || '')) return false;
+                }
+            }
+            return true;
+        };
+
+        window.updateSiswaUndoRedoButtons = () => {
+            const btnUndo = document.getElementById('btn-siswa-undo');
+            const btnRedo = document.getElementById('btn-siswa-redo');
+            const undoCount = (window._siswaUndoStack && window._siswaUndoStack.length) || 0;
+            const redoCount = (window._siswaRedoStack && window._siswaRedoStack.length) || 0;
+            const isEdit = !!window.siswaEditMode;
+
+            if (btnUndo) {
+                const canUndo = isEdit && undoCount > 0;
+                btnUndo.disabled = !canUndo;
+                btnUndo.className = canUndo
+                    ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center gap-1 cursor-pointer shadow-2xs'
+                    : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed flex items-center gap-1';
+                const badge = btnUndo.querySelector('[data-role="count"]');
+                if (badge) badge.textContent = undoCount > 0 ? `(${undoCount})` : '';
+            }
+            if (btnRedo) {
+                const canRedo = isEdit && redoCount > 0;
+                btnRedo.disabled = !canRedo;
+                btnRedo.className = canRedo
+                    ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 transition flex items-center gap-1 cursor-pointer shadow-2xs'
+                    : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed flex items-center gap-1';
+                const badge = btnRedo.querySelector('[data-role="count"]');
+                if (badge) badge.textContent = redoCount > 0 ? `(${redoCount})` : '';
+            }
+        };
+
+        window.pushSiswaUndoSnapshot = (beforeSnap) => {
+            if (!window.siswaEditMode || !beforeSnap) return false;
+            const afterSnap = window.cloneSiswaStudentsSnapshot();
+            if (window.areSiswaSnapshotsEqual(beforeSnap, afterSnap)) return false;
+            window._siswaUndoStack.push(beforeSnap);
+            if (window._siswaUndoStack.length > 50) window._siswaUndoStack.shift();
+            window._siswaRedoStack = [];
+            window.updateSiswaUndoRedoButtons();
+            return true;
+        };
+
         window._scheduleSiswaSaveDB = () => {
             clearTimeout(window._siswaSaveTimer);
             window._siswaSaveTimer = setTimeout(() => {
                 if (typeof saveDB === 'function') saveDB();
-            }, 150);
+            }, 300);
         };
 
         window._flushSiswaSaveDB = () => {
@@ -4699,12 +4775,15 @@ ${formatInstruction}`;
             return rec;
         };
 
+        // Ringan: cell memakai <td> teks murni (tanpa <input> per sel).
+        // Mode terkunci hanya merender teks pasif; mode edit Excel menambahkan .grid-input.siswa-cell & 1 editor pooled saat diketik.
         window.buildSiswaRowHtml = (s, rowIdx, isDraft = false) => {
             const esc = window.escapeSiswaAttr;
+            const isEdit = !!window.siswaEditMode;
             const umurInfo = window.computeUmurSiswa(s ? s.tanggal_lahir : '');
             const rowClasses = isDraft
                 ? 'bg-slate-50/40 hover:bg-emerald-50/40 transition-colors data-siswa-row'
-                : 'bg-white hover:bg-emerald-50/30 transition-colors data-siswa-row';
+                : (isEdit ? 'bg-white hover:bg-emerald-50/30 transition-colors data-siswa-row' : 'bg-white hover:bg-slate-50 transition-colors data-siswa-row');
             const kelasVal = (s && s.kelas) ? s.kelas : '-';
             const genderVal = (s && s.gender) ? s.gender : '-';
             const searchStr = esc(((s && s.name) || '') + ' ' + ((s && s.nis) || '') + ' ' + ((s && s.nisn) || '') + ' ' + ((s && s.kelas) || '')).toLowerCase();
@@ -4720,22 +4799,14 @@ ${formatInstruction}`;
                     dispVal = window.formatSiswaTglDisplay(dispVal);
                 }
                 const genderBadgeClass = col.key === 'gender' ? ' font-bold text-slate-700' : '';
-                cellsHtml += `
-                    <td class="p-0 border border-[#cbd5e1] ${col.minW} align-middle">
-                        <input type="text" readonly
-                            data-row="${rowIdx}"
-                            data-col="${colIdx}"
-                            data-field="${col.key}"
-                            value="${esc(dispVal)}"
-                            placeholder="${esc(col.placeholder)}"
-                            onfocus="window.updateSiswaActiveCellLabel(this)"
-                            oninput="window.onSiswaGridCellInput(this)"
-                            onblur="window.onSiswaGridCellCommit(this)"
-                            onkeydown="window.handleSiswaGridNav(event, this)"
-                            class="grid-input w-full h-8 px-2 text-xs bg-transparent border-none outline-none ${col.align}${genderBadgeClass} truncate"
-                            autocomplete="off" spellcheck="false">
-                    </td>
-                `;
+                const editAttrs = isEdit
+                    ? `tabindex="-1" data-row="${rowIdx}" data-col="${colIdx}" data-field="${col.key}" data-placeholder="${esc(col.placeholder)}"`
+                    : `data-field="${col.key}"`;
+                const cellClass = isEdit
+                    ? `grid-input siswa-cell border border-[#cbd5e1] px-2 h-8 leading-8 text-xs ${col.minW} ${col.align}${genderBadgeClass} max-w-[260px] truncate align-middle`
+                    : `border border-[#cbd5e1] px-2 h-8 leading-8 text-xs ${col.minW} ${col.align}${genderBadgeClass} max-w-[260px] truncate align-middle`;
+
+                cellsHtml += `<td ${editAttrs} class="${cellClass}">${esc(dispVal)}</td>`;
 
                 if (col.key === 'tanggal_lahir') {
                     const umurColor = umurInfo.thn !== '' ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-400 bg-slate-50';
@@ -4777,23 +4848,36 @@ ${formatInstruction}`;
             `;
         };
 
-        window.updateSiswaActiveCellLabel = (inputEl) => {
+        window.getSiswaCellText = (cellEl) => {
+            if (!cellEl) return '';
+            const ed = cellEl.querySelector ? cellEl.querySelector('#siswa-cell-editor') : null;
+            if (ed) return ed.value;
+            if (cellEl.tagName === 'INPUT' || cellEl.tagName === 'TEXTAREA') return cellEl.value;
+            return cellEl.textContent || '';
+        };
+
+        window.updateSiswaActiveCellLabel = (cellEl) => {
             const box = document.getElementById('siswa-active-cell');
             const preview = document.getElementById('siswa-formula-preview');
-            if (!inputEl) {
-                if (box) box.textContent = '-';
-                if (preview) preview.textContent = 'Klik sel untuk memilih, ketik / 2x klik / F2 untuk edit, Ctrl+C / Ctrl+V dari Excel';
+            if (!window.siswaEditMode) {
+                if (box) box.innerHTML = '<i class="fas fa-lock text-gray-500"></i>';
+                if (preview) preview.textContent = 'Tabel terkunci agar ringan & aman dari salah klik. Klik "Edit Data Excel" untuk mengedit langsung.';
                 return;
             }
-            const r = parseInt(inputEl.getAttribute('data-row'), 10);
-            const c = parseInt(inputEl.getAttribute('data-col'), 10);
+            if (!cellEl) {
+                if (box) box.textContent = '-';
+                if (preview) preview.textContent = 'Klik sel untuk memilih, ketik / 2x klik / F2 untuk edit, Ctrl+C/V dari Excel, Ctrl+Z Undo';
+                return;
+            }
+            const r = parseInt(cellEl.getAttribute('data-row'), 10);
+            const c = parseInt(cellEl.getAttribute('data-col'), 10);
             const colMeta = window.SISWA_GRID_COLUMNS[c];
             if (box) {
                 box.textContent = colMeta && !isNaN(r) && r >= 0 ? (colMeta.colLetter + (r + 1)) : '-';
             }
             if (preview) {
                 const label = colMeta ? colMeta.label : '';
-                const val = inputEl.value || '';
+                const val = window.getSiswaCellText(cellEl);
                 preview.textContent = label + (val ? ': ' + val : ' (kosong)');
             }
         };
@@ -4860,9 +4944,9 @@ ${formatInstruction}`;
                 const isHidden = tr.style.display === 'none';
                 const isDraft = tr.hasAttribute('data-draft');
                 const numCell = tr.querySelector('[data-role="row-num"]');
-                const inputs = tr.querySelectorAll('.grid-input');
+                const cells = tr.querySelectorAll('.grid-input');
                 if (isHidden) {
-                    inputs.forEach(inp => inp.setAttribute('data-row', '-1'));
+                    cells.forEach(c => c.setAttribute('data-row', '-1'));
                 } else {
                     const currentR = visibleRowIdx++;
                     if (!isDraft) {
@@ -4871,13 +4955,13 @@ ${formatInstruction}`;
                     } else {
                         if (numCell) numCell.textContent = '+';
                     }
-                    inputs.forEach(inp => inp.setAttribute('data-row', String(currentR)));
+                    cells.forEach(c => c.setAttribute('data-row', String(currentR)));
                 }
             });
         };
 
         window.appendSiswaDraftRowEl = (tbody, rowIdx) => {
-            if (!tbody) return null;
+            if (!tbody || !window.siswaEditMode) return null;
             const tpl = document.createElement('tbody');
             tpl.innerHTML = window.buildSiswaRowHtml({}, rowIdx, true).trim();
             const newTr = tpl.firstElementChild;
@@ -4886,6 +4970,7 @@ ${formatInstruction}`;
         };
 
         window.ensureTrailingSiswaDraftRow = () => {
+            if (!window.siswaEditMode) return;
             const tbody = document.querySelector('#table-siswa-data tbody');
             if (!tbody) return;
             const rows = tbody.querySelectorAll('tr.data-siswa-row');
@@ -4923,78 +5008,255 @@ ${formatInstruction}`;
             return newRec;
         };
 
-        window.onSiswaGridCellInput = (inputEl, opts = {}) => {
-            if (!inputEl) return;
-            const tr = inputEl.closest('tr.data-siswa-row');
-            if (!tr) return;
-            const field = inputEl.getAttribute('data-field');
-            if (!field) return;
+        // Terapkan nilai ke sel (mendukung <td> .siswa-cell maupun kompatibilitas <input>)
+        window.applySiswaGridCellValue = (cellEl, rawVal, opts = {}) => {
+            if (!cellEl) return false;
+            const tr = cellEl.closest('tr.data-siswa-row');
+            if (!tr) return false;
+            const field = cellEl.getAttribute('data-field');
+            if (!field) return false;
 
-            const rawVal = inputEl.value;
-            if (tr.hasAttribute('data-draft') && rawVal.trim() === '') {
-                return;
+            const valStr = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+            if (tr.hasAttribute('data-draft') && valStr.trim() === '') {
+                if (cellEl.tagName === 'INPUT' || cellEl.tagName === 'TEXTAREA') cellEl.value = '';
+                else cellEl.textContent = '';
+                return false;
             }
 
+            const beforeSnap = opts.noUndo ? null : window.cloneSiswaStudentsSnapshot();
             const student = window.promoteSiswaDraftRowIfNeeded(tr);
-            if (!student) return;
+            if (!student) return false;
 
-            if (field === 'tanggal_lahir') {
-                const parsedISO = window.parseSiswaTanggalLahir(rawVal);
-                if (parsedISO) {
-                    student.tanggal_lahir = parsedISO;
-                } else if (rawVal.trim() === '') {
-                    student.tanggal_lahir = '';
-                } else if (!opts.deferInvalidDate) {
-                    student.tanggal_lahir = rawVal.trim();
-                }
-            } else if (field === 'gender') {
-                student.gender = rawVal.trim().toUpperCase();
+            const normalized = window.normalizeSiswaFieldValue(field, valStr, opts);
+            student[field] = normalized;
+            const dispText = (field === 'tanggal_lahir')
+                ? (normalized ? window.formatSiswaTglDisplay(normalized) : '')
+                : normalized;
+
+            if (cellEl.tagName === 'INPUT' || cellEl.tagName === 'TEXTAREA') {
+                cellEl.value = dispText;
             } else {
-                student[field] = rawVal;
+                cellEl.textContent = dispText;
             }
 
             window.syncSiswaRowMetaAndUmur(tr, student);
-            window.updateSiswaActiveCellLabel(inputEl);
-            if (!opts.skipSave) {
-                window._scheduleSiswaSaveDB();
+            window.updateSiswaActiveCellLabel(cellEl);
+            if (!opts.skipMetaSync) window.syncSiswaFilterOptions();
+            if (beforeSnap) window.pushSiswaUndoSnapshot(beforeSnap);
+            if (!opts.skipSave) window._scheduleSiswaSaveDB();
+            return true;
+        };
+
+        window.onSiswaGridCellInput = (inputEl, opts = {}) => {
+            if (!inputEl) return;
+            const cell = inputEl.closest ? (inputEl.closest('.siswa-cell') || inputEl) : inputEl;
+            const tr = cell.closest('tr.data-siswa-row');
+            if (!tr) return;
+            const field = cell.getAttribute('data-field');
+            if (!field) return;
+
+            if (field === 'tanggal_lahir') {
+                const rawVal = inputEl.value !== undefined ? inputEl.value : (inputEl.textContent || '');
+                const parsedISO = window.parseSiswaTanggalLahir(rawVal);
+                const sid = tr.hasAttribute('data-draft') ? null : tr.getAttribute('data-student-id');
+                const existing = sid ? db.students.find(x => String(x.id) === String(sid)) : null;
+                if (parsedISO) {
+                    window.syncSiswaRowMetaAndUmur(tr, { ...(existing || {}), tanggal_lahir: parsedISO });
+                } else if (rawVal.trim() === '') {
+                    window.syncSiswaRowMetaAndUmur(tr, { ...(existing || {}), tanggal_lahir: '' });
+                }
+            }
+            window.updateSiswaActiveCellLabel(cell);
+        };
+
+        window.onSiswaGridCellCommit = (el, opts = {}) => {
+            if (!el) return;
+            const rawVal = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : (el.textContent || '');
+            window.applySiswaGridCellValue(el, rawVal, opts);
+        };
+
+        window.commitSiswaCellEditor = (td, editor) => {
+            if (!td || !editor || editor._done) return;
+            editor._done = true;
+            const val = editor.value;
+            if (editor.parentNode === td) td.removeChild(editor);
+            td.classList.remove('is-editing');
+            window.applySiswaGridCellValue(td, val);
+        };
+
+        window.cancelSiswaCellEditor = (td, editor) => {
+            if (!td || !editor || editor._done) return;
+            editor._done = true;
+            const origVal = td.dataset.origVal !== undefined ? td.dataset.origVal : '';
+            if (editor.parentNode === td) td.removeChild(editor);
+            td.classList.remove('is-editing');
+            td.textContent = origVal;
+            const tr = td.closest('tr.data-siswa-row');
+            const sid = tr && !tr.hasAttribute('data-draft') ? tr.getAttribute('data-student-id') : null;
+            const student = sid ? db.students.find(x => String(x.id) === String(sid)) : null;
+            window.syncSiswaRowMetaAndUmur(tr, student || { tanggal_lahir: '' });
+            window.updateSiswaActiveCellLabel(td);
+        };
+
+        window.openSiswaCellEditor = (td, replaceWithChar = null) => {
+            if (!window.siswaEditMode || !td || !td.classList.contains('siswa-cell')) return null;
+            const oldEditor = document.getElementById('siswa-cell-editor');
+            if (oldEditor && oldEditor.parentNode) {
+                window.commitSiswaCellEditor(oldEditor.parentNode, oldEditor);
+            }
+
+            const origText = td.textContent || '';
+            td.dataset.origVal = origText;
+            td.textContent = '';
+            td.classList.add('is-editing');
+
+            const editor = document.createElement('input');
+            editor.type = 'text';
+            editor.id = 'siswa-cell-editor';
+            editor.autocomplete = 'off';
+            editor.spellcheck = false;
+            editor.value = replaceWithChar !== null ? replaceWithChar : origText;
+            td.appendChild(editor);
+
+            editor.oninput = () => window.onSiswaGridCellInput(editor);
+            editor.onblur = () => window.commitSiswaCellEditor(td, editor);
+            editor.onkeydown = (ev) => {
+                if (ev.key === 'Escape') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    window.cancelSiswaCellEditor(td, editor);
+                    td.focus();
+                    return;
+                }
+                if (ev.key === 'Enter' || ev.key === 'Tab' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    window.commitSiswaCellEditor(td, editor);
+                    window.handleSiswaGridNav(ev, td);
+                    return;
+                }
+                ev.stopPropagation(); // ArrowLeft/ArrowRight & pengetikan biasa tetap berjalan mulus di dalam editor
+            };
+
+            editor.focus();
+            try {
+                const len = editor.value.length;
+                editor.setSelectionRange(len, len);
+            } catch (_) {}
+            window.updateSiswaActiveCellLabel(td);
+            return editor;
+        };
+
+        window.rebuildSiswaTableBodyInPlace = () => {
+            const tbody = document.querySelector('#table-siswa-data tbody');
+            if (!tbody) return;
+            const realRowsHtml = (db.students || []).map((s, index) => window.buildSiswaRowHtml(s, index, false)).join('');
+            let draftRowsHtml = '';
+            if (window.siswaEditMode) {
+                const draftStartIdx = (db.students || []).length;
+                for (let d = 0; d < 3; d++) {
+                    draftRowsHtml += window.buildSiswaRowHtml({}, draftStartIdx + d, true);
+                }
+            }
+            tbody.innerHTML = realRowsHtml + draftRowsHtml;
+            window.filterSiswaDataTable();
+            window.syncSiswaFilterOptions();
+            window.updateSiswaActiveCellLabel(null);
+            window.updateSiswaUndoRedoButtons();
+        };
+
+        window.toggleSiswaEditMode = async (enable) => {
+            const nextState = (enable === undefined) ? !window.siswaEditMode : !!enable;
+            if (nextState === window.siswaEditMode) return;
+
+            // Pastikan editor sel yang sedang terbuka tersimpan lebih dulu
+            const activeEd = document.getElementById('siswa-cell-editor');
+            if (activeEd && activeEd.parentNode) {
+                window.commitSiswaCellEditor(activeEd.parentNode, activeEd);
+            }
+
+            // Simpan filter yang sedang dipilih user agar tidak hilang saat ganti mode
+            const savedFilters = {
+                search: document.getElementById('search-siswa')?.value || '',
+                gender: document.getElementById('filter-gender')?.value || '',
+                kelas: document.getElementById('filter-kelas')?.value || '',
+                umur: document.getElementById('filter-umur')?.value || ''
+            };
+
+            const changedCount = (window._siswaUndoStack && window._siswaUndoStack.length) || 0;
+
+            if (!nextState) {
+                await window._flushSiswaSaveDB();
+                if (changedCount > 0) {
+                    window.addAktivitas && window.addAktivitas('siswa', 'Data siswa disimpan (Excel)', `${(db.students || []).length} siswa tersimpan`);
+                }
+            }
+
+            window.siswaEditMode = nextState;
+            window._siswaUndoStack = [];
+            window._siswaRedoStack = [];
+
+            const rootEl = document.getElementById('siswa-page-root');
+            if (rootEl && rootEl.parentNode) {
+                const container = rootEl.parentNode;
+                container.innerHTML = renderDataSiswa();
+            } else {
+                navigateTo('siswa');
+            }
+
+            const sEl = document.getElementById('search-siswa');
+            const gEl = document.getElementById('filter-gender');
+            const kEl = document.getElementById('filter-kelas');
+            const uEl = document.getElementById('filter-umur');
+            if (sEl) sEl.value = savedFilters.search;
+            if (gEl) gEl.value = savedFilters.gender;
+            if (kEl && savedFilters.kelas) kEl.value = savedFilters.kelas;
+            if (uEl && savedFilters.umur) uEl.value = savedFilters.umur;
+            window.filterSiswaDataTable();
+            window.updateSiswaUndoRedoButtons();
+
+            if (!nextState && changedCount > 0 && typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Perubahan disimpan & tabel dikunci',
+                    showConfirmButton: false,
+                    timer: 2000
+                });
             }
         };
 
-        window.onSiswaGridCellCommit = (inputEl, opts = {}) => {
-            if (!inputEl) return;
-            const tr = inputEl.closest('tr.data-siswa-row');
-            if (!tr) return;
-            const field = inputEl.getAttribute('data-field');
-            if (!field) return;
-
-            const rawVal = inputEl.value;
-            if (tr.hasAttribute('data-draft')) {
-                if (rawVal.trim() === '') return;
+        window.undoSiswaEdit = () => {
+            if (!window.siswaEditMode || !window._siswaUndoStack || window._siswaUndoStack.length === 0) return;
+            const activeEd = document.getElementById('siswa-cell-editor');
+            if (activeEd && activeEd.parentNode) {
+                window.commitSiswaCellEditor(activeEd.parentNode, activeEd);
             }
+            const currentSnap = window.cloneSiswaStudentsSnapshot();
+            window._siswaRedoStack.push(currentSnap);
+            const prevSnap = window._siswaUndoStack.pop();
+            db.students = prevSnap.map(s => ({ ...s }));
+            window.rebuildSiswaTableBodyInPlace();
+            window._scheduleSiswaSaveDB();
+        };
 
-            const student = window.promoteSiswaDraftRowIfNeeded(tr);
-            if (!student) return;
-
-            const normalized = window.normalizeSiswaFieldValue(field, rawVal, opts);
-            student[field] = normalized;
-
-            if (field === 'tanggal_lahir') {
-                inputEl.value = normalized ? window.formatSiswaTglDisplay(normalized) : '';
-            } else {
-                inputEl.value = normalized;
+        window.redoSiswaEdit = () => {
+            if (!window.siswaEditMode || !window._siswaRedoStack || window._siswaRedoStack.length === 0) return;
+            const activeEd = document.getElementById('siswa-cell-editor');
+            if (activeEd && activeEd.parentNode) {
+                window.commitSiswaCellEditor(activeEd.parentNode, activeEd);
             }
-
-            window.syncSiswaRowMetaAndUmur(tr, student);
-            window.updateSiswaActiveCellLabel(inputEl);
-            if (!opts.skipMetaSync) {
-                window.syncSiswaFilterOptions();
-            }
-            if (!opts.skipSave) {
-                window._flushSiswaSaveDB();
-            }
+            const currentSnap = window.cloneSiswaStudentsSnapshot();
+            window._siswaUndoStack.push(currentSnap);
+            const nextSnap = window._siswaRedoStack.pop();
+            db.students = nextSnap.map(s => ({ ...s }));
+            window.rebuildSiswaTableBodyInPlace();
+            window._scheduleSiswaSaveDB();
         };
 
         window.tambahBarisSiswaExcel = (focusNew = true) => {
+            if (!window.siswaEditMode) return;
             const tbody = document.querySelector('#table-siswa-data tbody');
             if (!tbody) return;
             const existingRows = tbody.querySelectorAll('tr.data-siswa-row').length;
@@ -5008,32 +5270,21 @@ ${formatInstruction}`;
                         table.querySelectorAll('.grid-input.selected').forEach(el => el.classList.remove('selected'));
                     }
                     firstCell.classList.add('selected');
+                    table._siswaAnchor = firstCell;
                     firstCell.focus();
                     window.updateSiswaActiveCellLabel(firstCell);
                 }
             }
         };
 
-        window.handleSiswaGridNav = (e, inputEl) => {
-            if (!inputEl) return;
-            const table = inputEl.closest('table');
+        window.handleSiswaGridNav = (e, cellEl) => {
+            if (!window.siswaEditMode || !cellEl || !cellEl.classList.contains('siswa-cell')) return;
+            const table = cellEl.closest('table');
             if (!table) return;
 
-            const row = parseInt(inputEl.getAttribute('data-row'), 10);
-            const col = parseInt(inputEl.getAttribute('data-col'), 10);
-            const isEditing = inputEl.classList.contains('is-editing') || !inputEl.hasAttribute('readonly');
+            const row = parseInt(cellEl.getAttribute('data-row'), 10);
+            const col = parseInt(cellEl.getAttribute('data-col'), 10);
             const maxCol = window.SISWA_GRID_COLUMNS.length - 1;
-
-            const exitEditMode = (restoreOrig = false) => {
-                if (restoreOrig && inputEl.dataset.origVal !== undefined) {
-                    inputEl.value = inputEl.dataset.origVal;
-                    window.onSiswaGridCellCommit(inputEl);
-                } else {
-                    window.onSiswaGridCellCommit(inputEl);
-                }
-                inputEl.setAttribute('readonly', 'true');
-                inputEl.classList.remove('is-editing');
-            };
 
             const selectSingleCell = (cell) => {
                 if (!cell) return;
@@ -5047,33 +5298,20 @@ ${formatInstruction}`;
                 window.updateSiswaActiveCellLabel(cell);
             };
 
-            if (e.key === 'F2') {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
                 e.preventDefault();
                 e.stopPropagation();
-                if (!isEditing) {
-                    inputEl.dataset.origVal = inputEl.value;
-                    inputEl.removeAttribute('readonly');
-                    inputEl.classList.add('is-editing');
-                    inputEl.focus();
-                    try {
-                        const len = inputEl.value.length;
-                        inputEl.setSelectionRange(len, len);
-                    } catch (_) {}
-                }
+                if (e.shiftKey) window.redoSiswaEdit();
+                else window.undoSiswaEdit();
                 return;
             }
-
-            if (e.key === 'Escape') {
-                if (isEditing) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    exitEditMode(true);
-                    selectSingleCell(inputEl);
-                }
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.redoSiswaEdit();
                 return;
             }
-
-            if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A') && !isEditing) {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
                 e.preventDefault();
                 e.stopPropagation();
                 table.querySelectorAll('.grid-input').forEach(el => {
@@ -5082,31 +5320,31 @@ ${formatInstruction}`;
                 });
                 return;
             }
-
+            if (e.key === 'F2') {
+                e.preventDefault();
+                e.stopPropagation();
+                window.openSiswaCellEditor(cellEl, null);
+                return;
+            }
             if (e.key === 'Enter') {
                 e.preventDefault();
                 e.stopPropagation();
-                if (!isEditing) {
-                    inputEl.dataset.origVal = inputEl.value;
-                    inputEl.removeAttribute('readonly');
-                    inputEl.classList.add('is-editing');
-                    inputEl.focus();
-                } else {
-                    exitEditMode(false);
+                // Jika dari editor (sudah commit), pindah 1 baris ke bawah; jika dari sel terblok, buka editor
+                if (e.target && e.target.id === 'siswa-cell-editor') {
                     let nextCell = table.querySelector(`.grid-input[data-row="${row + 1}"][data-col="${col}"]`);
                     if (!nextCell) {
                         window.tambahBarisSiswaExcel(false);
                         nextCell = table.querySelector(`.grid-input[data-row="${row + 1}"][data-col="${col}"]`);
                     }
-                    selectSingleCell(nextCell || inputEl);
+                    selectSingleCell(nextCell || cellEl);
+                } else {
+                    window.openSiswaCellEditor(cellEl, null);
                 }
                 return;
             }
-
             if (e.key === 'Tab') {
                 e.preventDefault();
                 e.stopPropagation();
-                if (isEditing) exitEditMode(false);
                 let nextRow = row;
                 let nextCol = e.shiftKey ? col - 1 : col + 1;
                 if (nextCol > maxCol) {
@@ -5125,14 +5363,7 @@ ${formatInstruction}`;
                 selectSingleCell(nextCell);
                 return;
             }
-
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-                if (isEditing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-                    return; // biarkan kursor teks bergerak normal di dalam sel saat mode edit
-                }
-                if (isEditing) {
-                    exitEditMode(false);
-                }
                 let nextRow = row;
                 let nextCol = col;
                 if (e.key === 'ArrowUp') nextRow--;
@@ -5152,7 +5383,7 @@ ${formatInstruction}`;
                     e.preventDefault();
                     e.stopPropagation();
                     if (e.shiftKey) {
-                        const anchor = (table._siswaAnchor && table.contains(table._siswaAnchor)) ? table._siswaAnchor : inputEl;
+                        const anchor = (table._siswaAnchor && table.contains(table._siswaAnchor)) ? table._siswaAnchor : cellEl;
                         table._siswaAnchor = anchor;
                         const r1 = parseInt(anchor.getAttribute('data-row'), 10);
                         const c1 = parseInt(anchor.getAttribute('data-col'), 10);
@@ -5175,20 +5406,21 @@ ${formatInstruction}`;
         };
 
         window.handlePasteSiswaGrid = (table, startR, startC, pasteRows, selectedCells) => {
-            if (!table || !pasteRows || pasteRows.length === 0) return;
+            if (!window.siswaEditMode || !table || !pasteRows || pasteRows.length === 0) return;
             const tbody = table.querySelector('tbody');
             if (!tbody) return;
+
+            const beforeSnap = window.cloneSiswaStudentsSnapshot();
 
             // Jika paste 1 sel tunggal ke banyak sel yang diblok (fill selection ala Excel)
             if (pasteRows.length === 1 && pasteRows[0].length === 1 && selectedCells && selectedCells.length > 1) {
                 const singleVal = pasteRows[0][0];
                 selectedCells.forEach(cell => {
-                    cell.value = singleVal;
-                    window.onSiswaGridCellCommit(cell, { skipSave: true, skipMetaSync: true });
+                    window.applySiswaGridCellValue(cell, singleVal, { skipSave: true, skipMetaSync: true, noUndo: true });
                 });
                 window.syncSiswaFilterOptions();
-                window._flushSiswaSaveDB();
-                window.addAktivitas && window.addAktivitas('siswa', 'Paste Excel Data Siswa', `${selectedCells.length} sel diperbarui`);
+                window.pushSiswaUndoSnapshot(beforeSnap);
+                window._scheduleSiswaSaveDB();
                 return;
             }
 
@@ -5214,8 +5446,12 @@ ${formatInstruction}`;
                     if (c > maxColIdx) return;
                     const cell = table.querySelector(`.grid-input[data-row="${r}"][data-col="${c}"]`);
                     if (cell) {
-                        cell.value = val;
-                        window.onSiswaGridCellCommit(cell, { skipSave: true, skipMetaSync: true, preferDateOrder: batchDateInfo.preferOrder });
+                        window.applySiswaGridCellValue(cell, val, {
+                            skipSave: true,
+                            skipMetaSync: true,
+                            preferDateOrder: batchDateInfo.preferOrder,
+                            noUndo: true
+                        });
                         pastedCells.push(cell);
                     }
                 });
@@ -5224,13 +5460,28 @@ ${formatInstruction}`;
             if (pastedCells.length > 0) {
                 table.querySelectorAll('.grid-input.selected').forEach(el => el.classList.remove('selected'));
                 pastedCells.forEach(el => el.classList.add('selected'));
+                table._siswaAnchor = pastedCells[0];
                 window.updateSiswaActiveCellLabel(pastedCells[0]);
             }
             window.ensureTrailingSiswaDraftRow();
             window.reIndexSiswaGridRows();
             window.syncSiswaFilterOptions();
-            window._flushSiswaSaveDB();
-            window.addAktivitas && window.addAktivitas('siswa', 'Paste Excel Data Siswa', `${pasteRows.length} baris ditempel`);
+            window.pushSiswaUndoSnapshot(beforeSnap);
+            window._scheduleSiswaSaveDB();
+        };
+
+        window.handleSiswaTrapPaste = (e) => {
+            const trap = e.target;
+            const td = trap && trap._targetTd;
+            if (!td || !window.siswaEditMode) return;
+            window.handlePasteGridData({
+                target: td,
+                clipboardData: e.clipboardData || window.clipboardData,
+                preventDefault: () => e.preventDefault()
+            });
+            setTimeout(() => {
+                if (td && typeof td.focus === 'function') td.focus();
+            }, 0);
         };
 
         window.filterSiswaDataTable = () => {
@@ -5243,7 +5494,7 @@ ${formatInstruction}`;
             const rows = document.querySelectorAll('#table-siswa-data tr.data-siswa-row');
             rows.forEach(row => {
                 if (row.hasAttribute('data-draft')) {
-                    row.style.display = hasActiveFilter ? 'none' : '';
+                    row.style.display = (hasActiveFilter || !window.siswaEditMode) ? 'none' : '';
                     return;
                 }
                 const searchData = row.getAttribute('data-search') || '';
@@ -5259,6 +5510,7 @@ ${formatInstruction}`;
 
         function renderDataSiswa() {
             window.ensureSiswaExcelStyles();
+            const isEdit = !!window.siswaEditMode;
             let uniqueAges = new Set();
             let uniqueClasses = new Set();
 
@@ -5269,12 +5521,17 @@ ${formatInstruction}`;
             });
 
             const realRowsHtml = (db.students || []).map((s, index) => window.buildSiswaRowHtml(s, index, false)).join('');
-            const draftStartIdx = (db.students || []).length;
-            const draftCount = 3;
             let draftRowsHtml = '';
-            for (let d = 0; d < draftCount; d++) {
-                draftRowsHtml += window.buildSiswaRowHtml({}, draftStartIdx + d, true);
+            if (isEdit) {
+                const draftStartIdx = (db.students || []).length;
+                for (let d = 0; d < 3; d++) {
+                    draftRowsHtml += window.buildSiswaRowHtml({}, draftStartIdx + d, true);
+                }
             }
+
+            const emptyRowHtml = (!isEdit && (db.students || []).length === 0)
+                ? '<tr><td colspan="15" class="py-10 text-center text-gray-500 text-sm"><i class="fas fa-users text-3xl text-gray-300 block mb-2"></i>Belum ada data siswa. Klik <b>Edit Data Excel</b> atau <b>+ Tambah</b> untuk mengisi.</td></tr>'
+                : '';
 
             let excelLetterHeaders = '<th class="py-1 px-1 text-center border border-[#cbd5e1] bg-[#e2e8f0] text-gray-500 sticky left-0 z-30 w-11 min-w-[44px]"><i class="fas fa-caret-right rotate-45 text-[10px]"></i></th>';
             let colLabelHeaders = '<th class="py-2 px-1 text-center border border-[#15803d] bg-[#1d6f42] sticky left-0 z-30 w-11 min-w-[44px]">No</th>';
@@ -5290,8 +5547,13 @@ ${formatInstruction}`;
             excelLetterHeaders += '<th class="py-1 px-2 text-center border border-[#cbd5e1] bg-[#eef2f6] text-slate-500 font-mono">...</th>';
             colLabelHeaders += '<th class="py-2 px-2 text-center border border-[#15803d] w-20 min-w-[80px]">Aksi</th>';
 
+            const undoCount = (window._siswaUndoStack && window._siswaUndoStack.length) || 0;
+            const redoCount = (window._siswaRedoStack && window._siswaRedoStack.length) || 0;
+            const canUndo = isEdit && undoCount > 0;
+            const canRedo = isEdit && redoCount > 0;
+
             return `
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div id="siswa-page-root" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                     <div class="p-4 border-b border-gray-200 flex flex-col xl:flex-row justify-between items-center bg-gray-50 gap-3">
                         <div class="relative w-full xl:w-auto flex flex-col sm:flex-row gap-2 flex-wrap">
                             <div class="relative w-full sm:w-44 xl:w-52">
@@ -5313,40 +5575,57 @@ ${formatInstruction}`;
                             </select>
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:flex gap-2 w-full xl:w-auto">
-                            <button onclick="window.tambahBarisSiswaExcel()" class="bg-emerald-600 text-white px-3 py-2 rounded-xl hover:bg-emerald-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap" title="Tambah baris kosong ala Excel">
+                            ${isEdit ? `
+                            <button type="button" onclick="window.tambahBarisSiswaExcel()" class="bg-emerald-600 text-white px-3 py-2 rounded-xl hover:bg-emerald-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap" title="Tambah baris kosong ala Excel">
                                 <i class="fas fa-table"></i> + Baris
-                            </button>
-                            <button onclick="window.downloadTemplateSiswa()" class="bg-gray-600 text-white px-3 py-2 rounded-xl hover:bg-gray-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap" title="Unduh Template Excel">
+                            </button>` : ''}
+                            <button type="button" onclick="window.downloadTemplateSiswa()" class="bg-gray-600 text-white px-3 py-2 rounded-xl hover:bg-gray-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap" title="Unduh Template Excel">
                                 <i class="fas fa-file-download"></i> Template
                             </button>
-                            <button onclick="window.exportSiswa()" class="bg-green-600 text-white px-3 py-2 rounded-xl hover:bg-green-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <button type="button" onclick="window.exportSiswa()" class="bg-green-600 text-white px-3 py-2 rounded-xl hover:bg-green-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <i class="fas fa-file-excel"></i> Export
                             </button>
                             <label class="bg-yellow-500 text-white px-3 py-2 rounded-xl hover:bg-yellow-600 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap mb-0">
                                 <i class="fas fa-upload"></i> Import
                                 <input type="file" accept=".xlsx, .xls" class="hidden" onchange="window.importSiswa(event)">
                             </label>
-                            <button onclick="window.openModalSiswa()" class="bg-blue-600 text-white px-3 py-2 rounded-xl hover:bg-blue-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap col-span-2 sm:col-span-1">
+                            <button type="button" onclick="window.openModalSiswa()" class="bg-blue-600 text-white px-3 py-2 rounded-xl hover:bg-blue-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap col-span-2 sm:col-span-1">
                                 <i class="fas fa-plus"></i> Tambah
                             </button>
                         </div>
                     </div>
 
-                    <!-- Excel Formula Bar & Info Strip -->
-                    <div class="px-3 py-1.5 bg-[#f8fafc] border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <!-- Bar Jumlah Siswa + Tombol Edit Data Excel / Simpan Perubahan + Undo / Redo -->
+                    <div class="px-3 py-2 ${isEdit ? 'bg-amber-50/70 border-amber-200' : 'bg-[#f8fafc] border-gray-200'} border-b flex flex-wrap items-center justify-between gap-2 text-xs transition-colors">
                         <div class="flex items-center gap-2 min-w-0 flex-1">
-                            <span id="siswa-active-cell" class="px-2 py-0.5 bg-white border border-gray-300 rounded font-mono font-bold text-[#1d6f42] min-w-[44px] text-center shadow-2xs">-</span>
+                            <span id="siswa-active-cell" class="px-2 py-0.5 bg-white border border-gray-300 rounded font-mono font-bold text-[#1d6f42] min-w-[38px] text-center shadow-2xs">${isEdit ? '-' : '<i class="fas fa-lock text-gray-500"></i>'}</span>
                             <span class="px-1.5 py-0.5 font-serif italic font-bold text-emerald-700 border-r border-gray-300 select-none">fx</span>
-                            <span id="siswa-formula-preview" class="text-gray-600 truncate">Klik sel untuk memilih, ketik / 2x klik / F2 untuk edit langsung, Ctrl+C / Ctrl+V dari Excel (Umur otomatis)</span>
+                            <span id="siswa-formula-preview" class="text-gray-600 truncate">${isEdit ? 'Klik sel untuk memilih, ketik / 2x klik / F2 untuk edit, Ctrl+C/V dari Excel, Ctrl+Z Undo' : 'Tabel terkunci agar ringan &amp; aman dari salah klik. Klik "Edit Data Excel" untuk mengedit langsung.'}</span>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span id="siswa-total-count" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${(db.students || []).length} Siswa</span>
-                            <span class="hidden lg:inline-block text-[11px] text-gray-500"><i class="fas fa-lock text-emerald-600 mr-1"></i>Umur otomatis &amp; terkunci</span>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <span id="siswa-total-count" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200">${(db.students || []).length} Siswa</span>
+                            ${isEdit ? `
+                                <button type="button" id="btn-siswa-toggle-edit" onclick="window.toggleSiswaEditMode(false)" class="px-3 py-1.5 rounded-lg bg-[#1d6f42] hover:bg-[#15803d] text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fas fa-save"></i> Simpan Perubahan
+                                </button>
+                            ` : `
+                                <button type="button" id="btn-siswa-toggle-edit" onclick="window.toggleSiswaEditMode(true)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fas fa-file-excel"></i> Edit Data Excel
+                                </button>
+                            `}
+                            <button type="button" id="btn-siswa-undo" onclick="window.undoSiswaEdit()" ${canUndo ? '' : 'disabled'} title="Undo (Ctrl+Z)" class="${canUndo ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center gap-1 cursor-pointer shadow-2xs' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed flex items-center gap-1'}">
+                                <i class="fas fa-undo"></i> Undo <span data-role="count">${undoCount > 0 ? `(${undoCount})` : ''}</span>
+                            </button>
+                            <button type="button" id="btn-siswa-redo" onclick="window.redoSiswaEdit()" ${canRedo ? '' : 'disabled'} title="Redo (Ctrl+Y)" class="${canRedo ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 transition flex items-center gap-1 cursor-pointer shadow-2xs' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed flex items-center gap-1'}">
+                                <i class="fas fa-redo"></i> Redo <span data-role="count">${redoCount > 0 ? `(${redoCount})` : ''}</span>
+                            </button>
                         </div>
                     </div>
 
+                    ${isEdit ? '<textarea id="siswa-paste-trap" aria-hidden="true" tabindex="-1" onpaste="window.handleSiswaTrapPaste(event)" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;"></textarea>' : ''}
+
                     <div class="overflow-x-auto custom-scrollbar relative">
-                        <table id="table-siswa-data" class="w-full text-left border-collapse whitespace-nowrap select-none" onpaste="window.handlePasteGridData(event)">
+                        <table id="table-siswa-data" class="w-full text-left border-collapse whitespace-nowrap select-none" ${isEdit ? 'onpaste="window.handlePasteGridData(event)"' : ''}>
                             <thead class="sticky top-0 z-30 shadow-sm">
                                 <tr class="text-[10px]">
                                     ${excelLetterHeaders}
@@ -5355,7 +5634,7 @@ ${formatInstruction}`;
                                     ${colLabelHeaders}
                                 </tr>
                             </thead>
-                            <tbody>${realRowsHtml}${draftRowsHtml}</tbody>
+                            <tbody>${emptyRowHtml}${realRowsHtml}${draftRowsHtml}</tbody>
                         </table>
                     </div>
                 </div>
@@ -7101,6 +7380,12 @@ Terima kasih!`;
                 if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal') && !table.id.includes('table-siswa'))) return;
                 
                 if (e.target.classList.contains('grid-input')) {
+                    if (e.target.classList.contains('siswa-cell')) {
+                        if (window.siswaEditMode && window.openSiswaCellEditor) {
+                            window.openSiswaCellEditor(e.target, null);
+                        }
+                        return;
+                    }
                     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
                         e.target.dataset.origVal = e.target.value;
                         e.target.removeAttribute('readonly');
@@ -7115,9 +7400,29 @@ Terima kasih!`;
 
             document.addEventListener('keydown', async (e) => {
                 const target = e.target;
-                const isGridInput = target.classList.contains('grid-input');
+                const isGridInput = target && target.classList && target.classList.contains('grid-input');
                 const isEditing = isGridInput && target.classList.contains('is-editing');
-                
+                const isSiswaCell = isGridInput && target.classList.contains('siswa-cell');
+
+                // Undo/Redo shortcut global saat Mode Edit Excel aktif & tidak sedang mengetik teks di form lain
+                if (window.siswaEditMode && document.getElementById('table-siswa-data')) {
+                    const tag = target && target.tagName;
+                    const inOtherInput = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && (!target.id || target.id !== 'siswa-cell-editor');
+                    if (!inOtherInput && !isEditing && (!target || target.id !== 'siswa-cell-editor')) {
+                        if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+                            e.preventDefault();
+                            if (e.shiftKey) window.redoSiswaEdit && window.redoSiswaEdit();
+                            else window.undoSiswaEdit && window.undoSiswaEdit();
+                            return;
+                        }
+                        if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+                            e.preventDefault();
+                            window.redoSiswaEdit && window.redoSiswaEdit();
+                            return;
+                        }
+                    }
+                }
+
                 if (!isEditing && (e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X')) {
                     const selectedCells = document.querySelectorAll('.grid-input.selected');
                     if (selectedCells.length > 0) {
@@ -7132,14 +7437,13 @@ Terima kasih!`;
                                 
                                 if (e.key === 'x' || e.key === 'X') {
                                     const isSiswaTbl = table && table.id && table.id.includes('table-siswa');
+                                    const beforeSnap = isSiswaTbl && window.cloneSiswaStudentsSnapshot ? window.cloneSiswaStudentsSnapshot() : null;
                                     selectedCells.forEach(el => {
-                                        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                                        if (el.classList.contains('siswa-cell') && window.applySiswaGridCellValue) {
+                                            window.applySiswaGridCellValue(el, '', { skipSave: true, skipMetaSync: true, noUndo: true });
+                                        } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                                             el.value = '';
-                                            if (isSiswaTbl && window.onSiswaGridCellCommit) {
-                                                window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
-                                            } else {
-                                                el.dispatchEvent(new Event('input', { bubbles: true }));
-                                            }
+                                            el.dispatchEvent(new Event('input', { bubbles: true }));
                                         } else {
                                             el.innerText = '';
                                             el.dispatchEvent(new Event('blur', { bubbles: true }));
@@ -7147,7 +7451,8 @@ Terima kasih!`;
                                     });
                                     if (isSiswaTbl) {
                                         window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
-                                        window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                                        if (beforeSnap) window.pushSiswaUndoSnapshot && window.pushSiswaUndoSnapshot(beforeSnap);
+                                        window._scheduleSiswaSaveDB && window._scheduleSiswaSaveDB();
                                     }
                                 }
                             } catch(err) {
@@ -7163,24 +7468,44 @@ Terima kasih!`;
                 const table = target.closest('table');
                 if (!table) return;
 
-                const isReadonly = (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') ? target.hasAttribute('readonly') : target.contentEditable === "false";
-
-                // Izinkan browser memicu event native paste saat fokus di sel <input readonly> pada Data Siswa
-                if (isReadonly && !isEditing && (e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V') && table.id && table.id.includes('table-siswa')) {
-                    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
-                        target.dataset.origVal = target.value;
-                        target._allowSiswaPasteTemp = true;
-                        target.removeAttribute('readonly');
-                        setTimeout(() => {
-                            if (target._allowSiswaPasteTemp) {
-                                delete target._allowSiswaPasteTemp;
-                                target.setAttribute('readonly', 'true');
-                                target.classList.remove('is-editing');
-                            }
-                        }, 0);
+                if (isSiswaCell) {
+                    if (!window.siswaEditMode) return;
+                    // Alihkan fokus sesaat ke paste-trap tersembunyi agar browser memicu paste event lengkap untuk <td>
+                    if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
+                        const trap = document.getElementById('siswa-paste-trap');
+                        if (trap) {
+                            trap.value = '';
+                            trap._targetTd = target;
+                            trap.focus();
+                        }
+                        return;
+                    }
+                    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter', 'F2'].includes(e.key) || ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A'))) {
+                        window.handleSiswaGridNav && window.handleSiswaGridNav(e, target);
+                        return;
+                    }
+                    if (e.key === 'Backspace' || e.key === 'Delete') {
+                        e.preventDefault();
+                        const selected = table.querySelectorAll('.grid-input.selected');
+                        const cellsToClear = selected.length > 0 ? Array.from(selected) : [target];
+                        const beforeSnap = window.cloneSiswaStudentsSnapshot ? window.cloneSiswaStudentsSnapshot() : null;
+                        cellsToClear.forEach(el => {
+                            window.applySiswaGridCellValue && window.applySiswaGridCellValue(el, '', { skipSave: true, skipMetaSync: true, noUndo: true });
+                        });
+                        window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
+                        if (beforeSnap) window.pushSiswaUndoSnapshot && window.pushSiswaUndoSnapshot(beforeSnap);
+                        window._scheduleSiswaSaveDB && window._scheduleSiswaSaveDB();
+                        return;
+                    }
+                    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                        e.preventDefault();
+                        window.openSiswaCellEditor && window.openSiswaCellEditor(target, e.key);
+                        return;
                     }
                     return;
                 }
+
+                const isReadonly = (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') ? target.hasAttribute('readonly') : target.contentEditable === "false";
 
                 if (isReadonly && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
                     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
@@ -7225,29 +7550,21 @@ Terima kasih!`;
                     e.preventDefault();
                     const selected = table.querySelectorAll('.grid-input.selected');
                     const cellsToClear = selected.length > 0 ? Array.from(selected) : [target];
-                    const isSiswaTbl = table.id && table.id.includes('table-siswa');
                     cellsToClear.forEach(el => {
                         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                             el.value = '';
-                            if (isSiswaTbl && window.onSiswaGridCellCommit) {
-                                window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
-                            } else {
-                                el.dispatchEvent(new Event('input', { bubbles: true }));
-                            }
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
                         } else {
                             el.innerText = '';
                             el.dispatchEvent(new Event('blur', { bubbles: true })); // trigger save for div
                         }
                     });
-                    if (isSiswaTbl) {
-                        window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
-                        window._flushSiswaSaveDB && window._flushSiswaSaveDB();
-                    }
                 }
             });
 
             document.addEventListener('blur', (e) => {
                 if (e.target && e.target.classList && e.target.classList.contains('grid-input')) {
+                    if (e.target.classList.contains('siswa-cell')) return;
                     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
                         e.target.setAttribute('readonly', 'true');
                     } else {
@@ -7279,7 +7596,7 @@ Terima kasih!`;
                 sortedRows.forEach(r => {
                     rows[r].sort((a,b) => parseInt(a.getAttribute(colAttr)) - parseInt(b.getAttribute(colAttr)));
                     out.push(rows[r].map(c => {
-                        let text = c.tagName === 'INPUT' || c.tagName === 'TEXTAREA' ? c.value : c.innerText;
+                        let text = (c.tagName === 'INPUT' || c.tagName === 'TEXTAREA') ? c.value : (c.classList.contains('siswa-cell') ? (c.textContent || '') : c.innerText);
                         return text.replace(/\n/g, '\\n');
                     }).join('\t'));
                 });
@@ -7344,16 +7661,15 @@ Terima kasih!`;
                     document.querySelectorAll('.grid-input.copied').forEach(el => el.classList.remove('copied'));
                     
                     const isSiswaTbl = table && table.id && table.id.includes('table-siswa');
+                    const beforeSnap = isSiswaTbl && window.cloneSiswaStudentsSnapshot ? window.cloneSiswaStudentsSnapshot() : null;
                     const cellsToCut = selectedCells.length > 0 ? Array.from(selectedCells) : (active ? [active] : []);
                     cellsToCut.forEach(el => {
                         el.classList.add('copied');
-                        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                        if (el.classList.contains('siswa-cell') && window.applySiswaGridCellValue) {
+                            window.applySiswaGridCellValue(el, '', { skipSave: true, skipMetaSync: true, noUndo: true });
+                        } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                             el.value = '';
-                            if (isSiswaTbl && window.onSiswaGridCellCommit) {
-                                window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
-                            } else {
-                                el.dispatchEvent(new Event('input', { bubbles: true }));
-                            }
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
                         } else {
                             el.innerText = '';
                             el.dispatchEvent(new Event('blur', { bubbles: true }));
@@ -7361,7 +7677,8 @@ Terima kasih!`;
                     });
                     if (isSiswaTbl) {
                         window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
-                        window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                        if (beforeSnap) window.pushSiswaUndoSnapshot && window.pushSiswaUndoSnapshot(beforeSnap);
+                        window._scheduleSiswaSaveDB && window._scheduleSiswaSaveDB();
                     }
                 }
             });
@@ -7426,15 +7743,14 @@ Terima kasih!`;
                             const sel = activeTable.querySelectorAll('.grid-input.selected');
                             document.querySelectorAll('.grid-input.copied').forEach(el => el.classList.remove('copied'));
                             const isSiswaCmTbl = activeTable && activeTable.id && activeTable.id.includes('table-siswa');
+                            const beforeSnap = isSiswaCmTbl && window.cloneSiswaStudentsSnapshot ? window.cloneSiswaStudentsSnapshot() : null;
                             sel.forEach(el => {
                                 el.classList.add('copied');
-                                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                                if (el.classList.contains('siswa-cell') && window.applySiswaGridCellValue) {
+                                    window.applySiswaGridCellValue(el, '', { skipSave: true, skipMetaSync: true, noUndo: true });
+                                } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                                     el.value = '';
-                                    if (isSiswaCmTbl && window.onSiswaGridCellCommit) {
-                                        window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
-                                    } else {
-                                        el.dispatchEvent(new Event('input', { bubbles: true }));
-                                    }
+                                    el.dispatchEvent(new Event('input', { bubbles: true }));
                                 } else {
                                     el.innerText = '';
                                     el.dispatchEvent(new Event('blur', { bubbles: true }));
@@ -7442,7 +7758,8 @@ Terima kasih!`;
                             });
                             if (isSiswaCmTbl) {
                                 window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
-                                window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                                if (beforeSnap) window.pushSiswaUndoSnapshot && window.pushSiswaUndoSnapshot(beforeSnap);
+                                window._scheduleSiswaSaveDB && window._scheduleSiswaSaveDB();
                             }
                         } catch(err) {
                             window.showAlert('Gagal mengakses clipboard. Gunakan Ctrl+X.');
@@ -7488,13 +7805,18 @@ Terima kasih!`;
 
         window.handlePasteGridData = (e) => {
             const target = e.target;
-            if (!target || !target.classList || !target.classList.contains('grid-input')) return;
-
-            if (target._allowSiswaPasteTemp) {
-                delete target._allowSiswaPasteTemp;
-                target.setAttribute('readonly', 'true');
-                target.classList.remove('is-editing');
+            if (target && target.id === 'siswa-cell-editor') {
+                const clipboardDataEd = e.clipboardData || window.clipboardData;
+                const txtEd = clipboardDataEd ? (clipboardDataEd.getData('text/plain') || clipboardDataEd.getData('text') || clipboardDataEd.getData('Text') || '') : '';
+                if (!txtEd.includes('\t') && !txtEd.includes('\n')) return; // izinkan paste 1 baris biasa di kursor editor
+                const parentTd = target.closest('td.siswa-cell');
+                if (parentTd) {
+                    window.cancelSiswaCellEditor && window.cancelSiswaCellEditor(parentTd, target);
+                    window.handlePasteGridData({ target: parentTd, clipboardData: clipboardDataEd, preventDefault: () => e.preventDefault() });
+                }
+                return;
             }
+            if (!target || !target.classList || !target.classList.contains('grid-input')) return;
             
             const clipboardData = e.clipboardData || window.clipboardData;
             const pastedData = clipboardData ? (clipboardData.getData('text/plain') || clipboardData.getData('text') || clipboardData.getData('Text') || '') : '';
@@ -7503,11 +7825,7 @@ Terima kasih!`;
             const table = target.closest('table');
             const isSiswa = table && table.id && table.id.includes('table-siswa');
             const isNilai = table && table.id && table.id.includes('table-nilai');
-
-            // Jika sedang mengetik di dalam sel Data Siswa dan menempel teks biasa (tanpa tab/baris baru), biarkan paste native di posisi kursor
-            if (isSiswa && target.classList.contains('is-editing') && !pastedData.includes('\t') && !pastedData.includes('\n')) {
-                return;
-            }
+            if (isSiswa && !window.siswaEditMode) return;
             
             e.preventDefault();
             
