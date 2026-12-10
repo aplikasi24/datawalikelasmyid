@@ -15444,23 +15444,36 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 return { text: window.formatNilaiStr(val), under: (kktp !== undefined && val < kktp) };
             };
 
+            const getMapelFontClass = (nama, rinci) => {
+                const len = String(nama || '').trim().length;
+                if (rinci) {
+                    if (len <= 18) return 'text-[11px] leading-tight';
+                    if (len <= 30) return 'text-[10px] leading-tight';
+                    return 'text-[9px] leading-[1.1]';
+                }
+                if (len <= 10) return 'text-[11px] leading-tight';
+                if (len <= 18) return 'text-[10px] leading-tight';
+                if (len <= 28) return 'text-[9px] leading-[1.1]';
+                return 'text-[8px] leading-[1.05]';
+            };
+
             let mapelTopHeaders = '';
             let mapelSubHeaders = '';
             mapels.forEach(m => {
                 const escNama = String(m.nama || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 const kktpM = window.getKktpForMapel(m.id);
+                const fontCls = getMapelFontClass(m.nama, isRinci);
                 if (isRinci) {
-                    mapelTopHeaders += `<th colspan="5" onclick="window.openMapelDariRekap('${m.id}')" class="py-1.5 px-2 text-center border border-gray-300 bg-indigo-100 text-indigo-900 font-bold cursor-pointer hover:bg-indigo-200 transition" title="Klik untuk membuka input nilai ${escNama} (KKTP: ${kktpM})">${escNama} <span class="text-[10px] font-normal text-indigo-700">(KKTP ${kktpM})</span></th>`;
+                    mapelTopHeaders += `<th colspan="5" onclick="window.openMapelDariRekap('${m.id}')" class="py-1 px-1 text-center border border-gray-300 bg-indigo-100 text-indigo-900 font-bold cursor-pointer hover:bg-indigo-200 transition w-[210px] min-w-[210px] max-w-[210px]" title="Klik untuk membuka input nilai ${escNama} (KKTP: ${kktpM})"><div class="whitespace-normal break-words mx-auto ${fontCls}">${escNama}</div></th>`;
                     mapelSubHeaders += `
-                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-blue-50 text-blue-800 min-w-[46px]" title="Rata-rata Formatif (TP) ${escNama}">Fmt</th>
-                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-orange-50 text-orange-800 min-w-[46px]" title="Rata-rata Lingkup Materi (LM) ${escNama}">LM</th>
-                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-purple-50 text-purple-800 min-w-[46px]" title="STS ${escNama}">STS</th>
-                        <th class="py-1.5 px-1.5 text-center border border-gray-200 bg-purple-50 text-purple-800 min-w-[46px]" title="${sasLabel} ${escNama}">${sasLabel}</th>
-                        <th class="py-1.5 px-1.5 text-center border border-gray-300 bg-sky-100 text-sky-900 font-bold min-w-[50px]" title="Nilai Rapor ${escNama}">Rapor</th>
+                        <th class="py-1 px-0.5 text-center border border-gray-200 bg-blue-50 text-blue-800 w-[42px] min-w-[42px] max-w-[42px]" title="Rata-rata Formatif (TP) ${escNama}">Fmt</th>
+                        <th class="py-1 px-0.5 text-center border border-gray-200 bg-orange-50 text-orange-800 w-[42px] min-w-[42px] max-w-[42px]" title="Rata-rata Lingkup Materi (LM) ${escNama}">LM</th>
+                        <th class="py-1 px-0.5 text-center border border-gray-200 bg-purple-50 text-purple-800 w-[42px] min-w-[42px] max-w-[42px]" title="STS ${escNama}">STS</th>
+                        <th class="py-1 px-0.5 text-center border border-gray-200 bg-purple-50 text-purple-800 w-[42px] min-w-[42px] max-w-[42px]" title="${sasLabel} ${escNama}">${sasLabel}</th>
+                        <th class="py-1 px-0.5 text-center border border-gray-300 bg-sky-100 text-sky-900 font-bold w-[42px] min-w-[42px] max-w-[42px]" title="Nilai Rapor ${escNama}">Rapor</th>
                     `;
                 } else {
-                    mapelTopHeaders += `<th onclick="window.openMapelDariRekap('${m.id}')" class="py-1.5 px-2 text-center border border-gray-300 bg-indigo-100 text-indigo-900 font-bold cursor-pointer hover:bg-indigo-200 transition min-w-[78px]" title="Klik untuk input nilai ${escNama}">${escNama}</th>`;
-                    mapelSubHeaders += `<th class="py-1.5 px-1.5 text-center border border-gray-300 bg-sky-100 text-sky-900 font-bold" title="KKTP ${kktpM}">Rapor <span class="text-[9px] font-normal text-gray-500">(${kktpM})</span></th>`;
+                    mapelTopHeaders += `<th rowspan="2" onclick="window.openMapelDariRekap('${m.id}')" class="p-1 text-center border border-gray-300 bg-indigo-100 text-indigo-900 font-bold cursor-pointer hover:bg-indigo-200 transition w-[72px] min-w-[72px] max-w-[72px] align-middle" title="Klik untuk input nilai ${escNama} (KKTP: ${kktpM})"><div class="w-[62px] mx-auto whitespace-normal break-words ${fontCls}">${escNama}</div></th>`;
                 }
             });
 
@@ -15479,14 +15492,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
                         if (isRinci) {
                             mapelCells += `
-                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cFmt.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cFmt.text}</td>
-                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cLm.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cLm.text}</td>
-                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cSts.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cSts.text}</td>
-                                <td class="py-2 px-1.5 text-center border border-gray-200 text-xs ${cSas.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cSas.text}</td>
-                                <td class="py-2 px-1.5 text-center border border-gray-300 text-xs font-bold ${cRap.under ? 'bg-pink-200 text-pink-900' : 'bg-sky-50 text-sky-900'}">${cRap.text}</td>
+                                <td class="py-1.5 px-0.5 text-center border border-gray-200 text-xs w-[42px] min-w-[42px] max-w-[42px] whitespace-nowrap ${cFmt.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cFmt.text}</td>
+                                <td class="py-1.5 px-0.5 text-center border border-gray-200 text-xs w-[42px] min-w-[42px] max-w-[42px] whitespace-nowrap ${cLm.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cLm.text}</td>
+                                <td class="py-1.5 px-0.5 text-center border border-gray-200 text-xs w-[42px] min-w-[42px] max-w-[42px] whitespace-nowrap ${cSts.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cSts.text}</td>
+                                <td class="py-1.5 px-0.5 text-center border border-gray-200 text-xs w-[42px] min-w-[42px] max-w-[42px] whitespace-nowrap ${cSas.under ? 'bg-pink-100 text-pink-900 font-bold' : 'text-gray-700'}">${cSas.text}</td>
+                                <td class="py-1.5 px-0.5 text-center border border-gray-300 text-xs font-bold w-[42px] min-w-[42px] max-w-[42px] whitespace-nowrap ${cRap.under ? 'bg-pink-200 text-pink-900' : 'bg-sky-50 text-sky-900'}">${cRap.text}</td>
                             `;
                         } else {
-                            mapelCells += `<td class="py-2 px-2 text-center border border-gray-300 text-sm font-bold ${cRap.under ? 'bg-pink-200 text-pink-900' : 'bg-sky-50/70 text-sky-900'}">${cRap.text}</td>`;
+                            mapelCells += `<td class="py-1.5 px-1 text-center border border-gray-300 text-xs font-bold w-[72px] min-w-[72px] max-w-[72px] whitespace-nowrap ${cRap.under ? 'bg-pink-200 text-pink-900' : 'bg-sky-50/70 text-sky-900'}">${cRap.text}</td>`;
                         }
                     });
 
@@ -15526,14 +15539,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             mapels.forEach(m => {
                 if (isRinci) {
                     tfootMapelCells += `
-                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.avgTP)}</td>
-                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.avgLM)}</td>
-                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.sts)}</td>
-                        <td class="py-2 px-1 text-center border border-gray-200 text-[11px] font-bold text-gray-700">${calcColMean(r => r.perMapel[m.id]?.sas)}</td>
-                        <td class="py-2 px-1 text-center border border-gray-300 text-xs font-extrabold text-sky-900 bg-sky-100/70">${calcColMean(r => r.perMapel[m.id]?.finalScore)}</td>
+                        <td class="py-1.5 px-0.5 text-center border border-gray-200 text-[11px] font-bold text-gray-700 w-[42px] min-w-[42px]">${calcColMean(r => r.perMapel[m.id]?.avgTP)}</td>
+                        <td class="py-1.5 px-0.5 text-center border border-gray-200 text-[11px] font-bold text-gray-700 w-[42px] min-w-[42px]">${calcColMean(r => r.perMapel[m.id]?.avgLM)}</td>
+                        <td class="py-1.5 px-0.5 text-center border border-gray-200 text-[11px] font-bold text-gray-700 w-[42px] min-w-[42px]">${calcColMean(r => r.perMapel[m.id]?.sts)}</td>
+                        <td class="py-1.5 px-0.5 text-center border border-gray-200 text-[11px] font-bold text-gray-700 w-[42px] min-w-[42px]">${calcColMean(r => r.perMapel[m.id]?.sas)}</td>
+                        <td class="py-1.5 px-0.5 text-center border border-gray-300 text-xs font-extrabold text-sky-900 bg-sky-100/70 w-[42px] min-w-[42px]">${calcColMean(r => r.perMapel[m.id]?.finalScore)}</td>
                     `;
                 } else {
-                    tfootMapelCells += `<td class="py-2 px-2 text-center border border-gray-300 text-xs font-extrabold text-sky-900 bg-sky-100/70">${calcColMean(r => r.perMapel[m.id]?.finalScore)}</td>`;
+                    tfootMapelCells += `<td class="py-1.5 px-1 text-center border border-gray-300 text-xs font-extrabold text-sky-900 bg-sky-100/70 w-[72px] min-w-[72px]">${calcColMean(r => r.perMapel[m.id]?.finalScore)}</td>`;
                 }
             });
 
@@ -15552,23 +15565,23 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     </div>
                 </div>
                 <div class="overflow-x-auto pb-4 print:overflow-visible print:w-full">
-                    <table id="table-rekap-semua-nilai" class="w-full text-left border-collapse border-t border-gray-200 whitespace-nowrap">
+                    <table id="table-rekap-semua-nilai" class="w-max min-w-full text-left border-collapse border-t border-gray-200">
                         <thead class="sticky top-0 z-20">
                             <tr class="bg-gray-100 text-gray-700 text-xs border-b border-gray-200">
-                                <th rowspan="2" class="py-2 px-2.5 text-center border border-gray-200 w-10">No</th>
-                                <th rowspan="2" class="py-2 px-3 border border-gray-200 sticky left-0 bg-gray-100 z-30 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] min-w-[175px]">Nama Siswa</th>
+                                <th rowspan="2" class="py-1.5 px-1.5 text-center border border-gray-200 w-9 min-w-[36px] max-w-[36px]">No</th>
+                                <th rowspan="2" class="py-1.5 px-2.5 border border-gray-200 sticky left-0 bg-gray-100 z-30 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] w-[160px] min-w-[160px] max-w-[160px]">Nama Siswa</th>
                                 ${mapelTopHeaders}
-                                <th colspan="7" class="py-1.5 px-3 text-center border border-gray-300 bg-emerald-100 text-emerald-900 font-extrabold">REKAP SEMUA PELAJARAN</th>
+                                <th colspan="7" class="py-1 px-2 text-center border border-gray-300 bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">REKAP SEMUA PELAJARAN</th>
                             </tr>
-                            <tr class="bg-gray-50 text-gray-600 text-[11px] border-b border-gray-200">
+                            <tr class="bg-gray-50 text-gray-600 text-[10px] border-b border-gray-200 leading-tight">
                                 ${mapelSubHeaders}
-                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-green-100 text-green-800 font-bold" title="Rata-rata Formatif semua pelajaran">Rata-rata<br>Formatif</th>
-                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-emerald-100 text-emerald-800 font-bold" title="Rata-rata LM semua pelajaran">Rata-rata<br>LM</th>
-                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-purple-100 text-purple-800 font-bold" title="Rata-rata STS semua pelajaran">Rata-rata<br>STS</th>
-                                <th class="py-1.5 px-2 text-center border border-gray-200 bg-purple-100 text-purple-800 font-bold" title="Rata-rata ${sasLabel} semua pelajaran">Rata-rata<br>${sasLabel}</th>
-                                <th class="py-1.5 px-2.5 text-center border border-gray-200 bg-indigo-200 text-indigo-900 font-extrabold" title="Jumlah Nilai Rapor semua pelajaran">Jumlah</th>
-                                <th class="py-1.5 px-2.5 text-center border border-gray-200 bg-blue-300 text-blue-900 font-extrabold" title="Rata-rata Nilai Rapor semua pelajaran">Nilai<br>Rapor</th>
-                                <th class="py-1.5 px-2.5 text-center border border-gray-200 bg-yellow-300 text-yellow-900 font-extrabold" title="Peringkat Siswa">Rank</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-green-100 text-green-800 font-bold w-[58px] min-w-[58px]" title="Rata-rata Formatif semua pelajaran">Rata-rata<br>Formatif</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-emerald-100 text-emerald-800 font-bold w-[58px] min-w-[58px]" title="Rata-rata LM semua pelajaran">Rata-rata<br>LM</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-purple-100 text-purple-800 font-bold w-[58px] min-w-[58px]" title="Rata-rata STS semua pelajaran">Rata-rata<br>STS</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-purple-100 text-purple-800 font-bold w-[58px] min-w-[58px]" title="Rata-rata ${sasLabel} semua pelajaran">Rata-rata<br>${sasLabel}</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-indigo-200 text-indigo-900 font-extrabold w-[58px] min-w-[58px]" title="Jumlah Nilai Rapor semua pelajaran">Jumlah</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-blue-300 text-blue-900 font-extrabold w-[58px] min-w-[58px]" title="Rata-rata Nilai Rapor semua pelajaran">Nilai<br>Rapor</th>
+                                <th class="py-1 px-1 text-center border border-gray-200 bg-yellow-300 text-yellow-900 font-extrabold w-[44px] min-w-[44px]" title="Peringkat Siswa">Rank</th>
                             </tr>
                         </thead>
                         <tbody>${bodyHtml}</tbody>
