@@ -4162,19 +4162,191 @@ ${formatInstruction}`;
             `;
         }
 
+        // Data Siswa (Excel Grid Mode + Modal Compat)
+        window.SISWA_GRID_COLUMNS = [
+            { key: 'nis', colLetter: 'A', label: 'NIS', align: 'text-center', minW: 'min-w-[92px]', placeholder: '' },
+            { key: 'nisn', colLetter: 'B', label: 'NISN', align: 'text-center', minW: 'min-w-[112px]', placeholder: '' },
+            { key: 'name', colLetter: 'C', label: 'Nama Lengkap', align: 'text-left font-medium text-gray-900', minW: 'min-w-[205px]', placeholder: 'Ketik nama siswa...' },
+            { key: 'gender', colLetter: 'D', label: 'L/P', align: 'text-center uppercase', minW: 'min-w-[54px]', placeholder: 'L/P' },
+            { key: 'tempat_lahir', colLetter: 'E', label: 'Tempat Lahir', align: 'text-left', minW: 'min-w-[125px]', placeholder: '' },
+            { key: 'tanggal_lahir', colLetter: 'F', label: 'Tanggal Lahir', align: 'text-center', minW: 'min-w-[116px]', placeholder: 'DD-MM-YYYY' },
+            { key: 'kelas', colLetter: 'G', label: 'Kelas', align: 'text-center font-semibold', minW: 'min-w-[78px]', placeholder: '' },
+            { key: 'agama', colLetter: 'H', label: 'Agama', align: 'text-center', minW: 'min-w-[96px]', placeholder: '' },
+            { key: 'hp', colLetter: 'I', label: 'No. HP', align: 'text-left', minW: 'min-w-[122px]', placeholder: '' },
+            { key: 'ayah', colLetter: 'J', label: 'Nama Ayah', align: 'text-left', minW: 'min-w-[140px]', placeholder: '' },
+            { key: 'ibu', colLetter: 'K', label: 'Nama Ibu', align: 'text-left', minW: 'min-w-[140px]', placeholder: '' },
+            { key: 'alamat', colLetter: 'L', label: 'Alamat', align: 'text-left', minW: 'min-w-[210px]', placeholder: '' }
+        ];
+
+        window.escapeSiswaAttr = (v) => String(v === undefined || v === null ? '' : v)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+        window.parseSiswaTanggalLahir = (raw) => {
+            if (raw === undefined || raw === null) return '';
+            if (typeof raw === 'number' && !isNaN(raw)) {
+                if (raw > 1000 && raw < 100000) {
+                    const dateObj = new Date(Math.round((raw - 25569) * 86400 * 1000));
+                    if (!isNaN(dateObj)) return dateObj.toISOString().split('T')[0];
+                }
+                return '';
+            }
+            const str = String(raw).trim();
+            if (!str) return '';
+
+            // Excel numeric serial pasted as plain number string
+            if (/^\d{4,6}$/.test(str)) {
+                const serial = parseInt(str, 10);
+                if (serial > 1000 && serial < 100000) {
+                    const dateObj = new Date(Math.round((serial - 25569) * 86400 * 1000));
+                    if (!isNaN(dateObj)) return dateObj.toISOString().split('T')[0];
+                }
+            }
+
+            const pad2 = (n) => String(n).padStart(2, '0');
+            const makeValidISO = (y, m, d) => {
+                if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return '';
+                const dt = new Date(y, m - 1, d);
+                if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+                return `${y}-${pad2(m)}-${pad2(d)}`;
+            };
+
+            let m;
+            // YYYY-MM-DD or YYYY/MM/DD
+            if ((m = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/))) {
+                return makeValidISO(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+            }
+            // DD-MM-YYYY or DD/MM/YYYY
+            if ((m = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/))) {
+                return makeValidISO(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+            }
+            // Indonesian & English month text: "20 Mei 2015", "05-Agu-2016", "12 Agustus 2014"
+            const monthMap = {
+                jan: 1, januari: 1, january: 1,
+                feb: 2, februari: 2, february: 2,
+                mar: 3, maret: 3, march: 3,
+                apr: 4, april: 4,
+                mei: 5, may: 5,
+                jun: 6, juni: 6, june: 6,
+                jul: 7, juli: 7, july: 7,
+                agu: 8, agt: 8, agustus: 8, aug: 8, august: 8,
+                sep: 9, sept: 9, september: 9,
+                okt: 10, oktober: 10, oct: 10, october: 10,
+                nov: 11, november: 11,
+                des: 12, desember: 12, dec: 12, december: 12
+            };
+            if ((m = str.match(/^(\d{1,2})[\s\-\/\.]+([A-Za-z]+)[\s\-\/\.,]+(\d{4})$/))) {
+                const mon = monthMap[m[2].toLowerCase()];
+                if (mon) return makeValidISO(parseInt(m[3], 10), mon, parseInt(m[1], 10));
+            }
+            return '';
+        };
+
+        window.formatSiswaTglDisplay = (val) => {
+            const iso = window.parseSiswaTanggalLahir(val);
+            if (iso) {
+                const parts = iso.split('-');
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            return val ? String(val).trim() : '';
+        };
+
+        window.computeUmurSiswa = (tglStr, refDate = new Date()) => {
+            if (!tglStr) return { text: '-', thn: '', bln: '' };
+            const iso = window.parseSiswaTanggalLahir(tglStr);
+            let tgl;
+            if (iso) {
+                const p = iso.split('-');
+                tgl = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            } else {
+                tgl = new Date(tglStr);
+            }
+            if (isNaN(tgl)) return { text: '-', thn: '', bln: '' };
+
+            let umurThn = refDate.getFullYear() - tgl.getFullYear();
+            let umurBln = refDate.getMonth() - tgl.getMonth();
+
+            if (umurBln < 0 || (umurBln === 0 && refDate.getDate() < tgl.getDate())) {
+                umurThn--;
+                umurBln += 12;
+            }
+            if (refDate.getDate() < tgl.getDate()) {
+                umurBln--;
+                if (umurBln < 0) umurBln += 12;
+            }
+            if (umurThn < 0 || isNaN(umurThn) || isNaN(umurBln)) {
+                return { text: '-', thn: '', bln: '' };
+            }
+            return {
+                text: `${umurThn} th ${umurBln} bln`,
+                thn: String(umurThn),
+                bln: umurBln
+            };
+        };
+
+        window.normalizeSiswaFieldValue = (field, rawVal) => {
+            let val = rawVal === undefined || rawVal === null ? '' : String(rawVal).replace(/\r?\n/g, ' ').trim();
+            if (field === 'gender') {
+                const u = val.toUpperCase();
+                if (u === 'L' || u === 'LK' || u.startsWith('LAKI')) return 'L';
+                if (u === 'P' || u === 'PR' || u === 'W' || u.startsWith('PEREMPUAN') || u.startsWith('WANITA')) return 'P';
+                return u || '';
+            }
+            if (field === 'hp') {
+                if (/^8\d{7,}$/.test(val)) return '0' + val;
+                return val;
+            }
+            if (field === 'tanggal_lahir') {
+                const iso = window.parseSiswaTanggalLahir(val);
+                return iso || val;
+            }
+            return val;
+        };
+
+        window.ensureSiswaExcelStyles = () => {
+            if (document.getElementById('siswa-excel-styles')) return;
+            const style = document.createElement('style');
+            style.id = 'siswa-excel-styles';
+            style.textContent = `
+                #table-siswa-data .grid-input[readonly] {
+                    user-select: none;
+                    -webkit-user-select: none;
+                }
+                #table-siswa-data .grid-input[readonly]::selection {
+                    background: transparent;
+                }
+                #table-siswa-data .grid-input.selected:not(.is-editing) {
+                    background-color: #dbeafe !important;
+                    outline: 2px solid #1d6f42 !important;
+                    outline-offset: -2px;
+                }
+                #table-siswa-data .grid-input.is-editing {
+                    outline: none !important;
+                    box-shadow: inset 0 0 0 2px #1d6f42 !important;
+                }
+                #table-siswa-data tr[data-draft="true"] .grid-input:not(.selected):not(.is-editing)::placeholder {
+                    color: #cbd5e1;
+                    font-style: italic;
+                }
+            `;
+            document.head.appendChild(style);
+        };
+
         // Data Siswa
         window.deleteSiswa = async (id) => {
             if(await showConfirm('Yakin ingin menghapus siswa ini?')) {
                 const s = db.students.find(x => String(x.id) === String(id));
                 if (s) window.addAktivitas && window.addAktivitas('siswa', 'Siswa dihapus', s.name);
-                db.students = db.students.filter(s => s.id !== id);
+                db.students = db.students.filter(s => String(s.id) !== String(id));
                 saveDB();
                 navigateTo('siswa'); // re-render
             }
         };
 
         window.openModalSiswa = (editId = null) => {
-            let s = editId ? db.students.find(x => x.id === editId) : null;
+            let s = editId ? db.students.find(x => String(x.id) === String(editId)) : null;
             const title = s ? 'Edit Data Siswa' : 'Tambah Data Siswa';
             
             const modal = document.createElement('div');
@@ -4188,26 +4360,26 @@ ${formatInstruction}`;
                     </div>
                     <div class="p-6 overflow-y-auto custom-scrollbar">
                         <form id="form-siswa" onsubmit="window.tambahSiswa(event)" class="space-y-4">
-                            <input type="hidden" name="editId" value="${s ? s.id : ''}">
+                            <input type="hidden" name="editId" value="${s ? window.escapeSiswaAttr(s.id) : ''}">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">NIS</label><input type="text" name="nis" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.nis || '' : ''}"></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">NISN</label><input type="text" name="nisn" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.nisn : ''}"></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label><input type="text" name="name" required class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.name : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">NIS</label><input type="text" name="nis" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.nis || '') : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">NISN</label><input type="text" name="nisn" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.nisn || '') : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label><input type="text" name="name" required class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.name || '') : ''}"></div>
                                 <div><label class="block text-sm font-medium text-gray-700 mb-1">Jenis Kelamin</label><select name="gender" required class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white"><option value="L" ${s && s.gender === 'L' ? 'selected' : ''}>Laki-Laki</option><option value="P" ${s && s.gender === 'P' ? 'selected' : ''}>Perempuan</option></select></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Tempat Lahir</label><input type="text" name="tempat_lahir" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.tempat_lahir || '' : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Tempat Lahir</label><input type="text" name="tempat_lahir" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.tempat_lahir || '') : ''}"></div>
                                 <div>
                                     <div class="flex justify-between items-center mb-1">
                                         <label class="block text-sm font-medium text-gray-700">Tanggal Lahir</label>
                                         <span id="teks-umur" class="text-xs text-blue-600 font-bold"></span>
                                     </div>
-                                    <input type="date" name="tanggal_lahir" id="input-tanggal-lahir" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.tanggal_lahir || '' : ''}" onchange="window.hitungUmur(this.value)" oninput="window.hitungUmur(this.value)">
+                                    <input type="date" name="tanggal_lahir" id="input-tanggal-lahir" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.tanggal_lahir || '') : ''}" onchange="window.hitungUmur(this.value)" oninput="window.hitungUmur(this.value)">
                                 </div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label><input type="text" name="kelas" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.kelas || '' : ''}"></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Agama</label><input type="text" name="agama" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.agama || '' : ''}"></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">No. HP / WhatsApp</label><input type="text" name="hp" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.hp || '' : ''}"></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Nama Ayah</label><input type="text" name="ayah" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.ayah || '' : ''}"></div>
-                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Nama Ibu</label><input type="text" name="ibu" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? s.ibu || '' : ''}"></div>
-                                <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Alamat Lengkap</label><textarea name="alamat" rows="2" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">${s ? s.alamat || '' : ''}</textarea></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label><input type="text" name="kelas" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.kelas || '') : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Agama</label><input type="text" name="agama" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.agama || '') : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">No. HP / WhatsApp</label><input type="text" name="hp" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.hp || '') : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Nama Ayah</label><input type="text" name="ayah" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.ayah || '') : ''}"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-1">Nama Ibu</label><input type="text" name="ibu" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" value="${s ? window.escapeSiswaAttr(s.ibu || '') : ''}"></div>
+                                <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Alamat Lengkap</label><textarea name="alamat" rows="2" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">${s ? window.escapeSiswaAttr(s.alamat || '') : ''}</textarea></div>
                             </div>
                         </form>
                     </div>
@@ -4229,25 +4401,8 @@ ${formatInstruction}`;
             const teksEl = document.getElementById('teks-umur');
             if(!teksEl) return;
             if(!tglStr) { teksEl.innerText = ''; return; }
-            const tgl = new Date(tglStr);
-            const hariIni = new Date();
-            if(isNaN(tgl)) { teksEl.innerText = ''; return; }
-            
-            let umurThn = hariIni.getFullYear() - tgl.getFullYear();
-            let umurBln = hariIni.getMonth() - tgl.getMonth();
-            
-            if (umurBln < 0 || (umurBln === 0 && hariIni.getDate() < tgl.getDate())) {
-                umurThn--;
-                umurBln += 12;
-            }
-            if (hariIni.getDate() < tgl.getDate()) {
-                umurBln--;
-                if (umurBln < 0) {
-                    umurBln += 12;
-                }
-            }
-            
-            teksEl.innerText = 'Umur: ' + umurThn + ' th ' + umurBln + ' bln';
+            const info = window.computeUmurSiswa(tglStr);
+            teksEl.innerText = info.thn !== '' ? 'Umur: ' + info.text : '';
         };
 
         window.tambahSiswa = (e) => {
@@ -4394,128 +4549,695 @@ ${formatInstruction}`;
             reader.readAsArrayBuffer(file);
         };
 
+        window._scheduleSiswaSaveDB = () => {
+            clearTimeout(window._siswaSaveTimer);
+            window._siswaSaveTimer = setTimeout(() => {
+                if (typeof saveDB === 'function') saveDB();
+            }, 150);
+        };
+
+        window._flushSiswaSaveDB = () => {
+            clearTimeout(window._siswaSaveTimer);
+            if (typeof saveDB === 'function') return saveDB();
+        };
+
+        window.createBlankSiswaRecord = (seed = {}) => {
+            const newId = seed.id || (Date.now() + Math.random());
+            const rec = {
+                id: newId,
+                nis: seed.nis || '',
+                nisn: seed.nisn || '',
+                name: seed.name || '',
+                gender: seed.gender || '',
+                tempat_lahir: seed.tempat_lahir || '',
+                tanggal_lahir: seed.tanggal_lahir || '',
+                kelas: seed.kelas || '',
+                agama: seed.agama || '',
+                hp: seed.hp || '',
+                ayah: seed.ayah || '',
+                ibu: seed.ibu || '',
+                alamat: seed.alamat || ''
+            };
+            const todayStr = new Date().toLocaleDateString('en-CA');
+            if (!db.attendance) db.attendance = {};
+            if (!db.attendance[todayStr]) db.attendance[todayStr] = {};
+            if (!db.attendance[todayStr][newId]) db.attendance[todayStr][newId] = 'Hadir';
+            return rec;
+        };
+
+        window.buildSiswaRowHtml = (s, rowIdx, isDraft = false) => {
+            const esc = window.escapeSiswaAttr;
+            const umurInfo = window.computeUmurSiswa(s ? s.tanggal_lahir : '');
+            const rowClasses = isDraft
+                ? 'bg-slate-50/40 hover:bg-emerald-50/40 transition-colors data-siswa-row'
+                : 'bg-white hover:bg-emerald-50/30 transition-colors data-siswa-row';
+            const kelasVal = (s && s.kelas) ? s.kelas : '-';
+            const genderVal = (s && s.gender) ? s.gender : '-';
+            const searchStr = esc(((s && s.name) || '') + ' ' + ((s && s.nis) || '') + ' ' + ((s && s.nisn) || '') + ' ' + ((s && s.kelas) || '')).toLowerCase();
+            const rowIdAttr = isDraft ? esc('draft_' + Math.random().toString(36).slice(2, 8)) : esc(s.id);
+
+            let cellsHtml = `
+                <td class="p-0 border border-[#cbd5e1] bg-[#f3f4f6] text-gray-600 font-mono text-[11px] font-semibold text-center sticky left-0 z-20 select-none w-11 min-w-[44px]" data-role="row-num" title="${isDraft ? 'Baris baru otomatis saat diisi' : 'Baris ' + (rowIdx + 1)}">${isDraft ? '+' : (rowIdx + 1)}</td>
+            `;
+
+            window.SISWA_GRID_COLUMNS.forEach((col, colIdx) => {
+                let dispVal = s && s[col.key] !== undefined && s[col.key] !== null ? String(s[col.key]) : '';
+                if (col.key === 'tanggal_lahir' && dispVal) {
+                    dispVal = window.formatSiswaTglDisplay(dispVal);
+                }
+                const genderBadgeClass = col.key === 'gender' ? ' font-bold text-slate-700' : '';
+                cellsHtml += `
+                    <td class="p-0 border border-[#cbd5e1] ${col.minW} align-middle">
+                        <input type="text" readonly
+                            data-row="${rowIdx}"
+                            data-col="${colIdx}"
+                            data-field="${col.key}"
+                            value="${esc(dispVal)}"
+                            placeholder="${esc(col.placeholder)}"
+                            onfocus="window.updateSiswaActiveCellLabel(this)"
+                            oninput="window.onSiswaGridCellInput(this)"
+                            onblur="window.onSiswaGridCellCommit(this)"
+                            onkeydown="window.handleSiswaGridNav(event, this)"
+                            class="grid-input w-full h-8 px-2 text-xs bg-transparent border-none outline-none ${col.align}${genderBadgeClass} truncate"
+                            autocomplete="off" spellcheck="false">
+                    </td>
+                `;
+
+                if (col.key === 'tanggal_lahir') {
+                    const umurColor = umurInfo.thn !== '' ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-400 bg-slate-50';
+                    cellsHtml += `
+                        <td class="p-0 border border-[#cbd5e1] ${umurColor} min-w-[104px] text-center align-middle cursor-not-allowed select-none"
+                            data-role="umur-cell"
+                            title="Umur dihitung otomatis dari Tanggal Lahir (tidak dapat diedit langsung)">
+                            <div class="px-2 h-8 leading-8 text-[11px] font-semibold whitespace-nowrap pointer-events-none">${umurInfo.thn !== '' ? umurInfo.text : '-'}</div>
+                        </td>
+                    `;
+                }
+            });
+
+            const actionHtml = isDraft
+                ? `<span data-role="draft-badge" class="text-[10px] text-gray-400 font-medium px-1.5 py-0.5 rounded bg-gray-100 select-none">Baru</span>`
+                : `
+                    <div class="flex items-center justify-center gap-1 px-1">
+                        <button type="button" onclick="window.openModalSiswa('${esc(s.id)}')" class="text-blue-600 hover:bg-blue-100 w-6 h-6 rounded transition flex items-center justify-center text-xs" title="Edit Detail Form"><i class="fas fa-pencil-alt"></i></button>
+                        <button type="button" onclick="window.deleteSiswa('${esc(s.id)}')" class="text-red-500 hover:bg-red-100 w-6 h-6 rounded transition flex items-center justify-center text-xs" title="Hapus Siswa"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+
+            cellsHtml += `
+                <td class="p-0 border border-[#cbd5e1] bg-[#f8fafc] text-center align-middle w-20 min-w-[80px]" data-role="aksi-cell">
+                    ${actionHtml}
+                </td>
+            `;
+
+            return `
+                <tr class="${rowClasses}"
+                    data-student-id="${rowIdAttr}"
+                    ${isDraft ? 'data-draft="true"' : ''}
+                    data-umur-thn="${esc(umurInfo.thn)}"
+                    data-kelas="${esc(kelasVal)}"
+                    data-gender="${esc(genderVal)}"
+                    data-search="${searchStr}">
+                    ${cellsHtml}
+                </tr>
+            `;
+        };
+
+        window.updateSiswaActiveCellLabel = (inputEl) => {
+            const box = document.getElementById('siswa-active-cell');
+            const preview = document.getElementById('siswa-formula-preview');
+            if (!inputEl) {
+                if (box) box.textContent = '-';
+                if (preview) preview.textContent = 'Klik sel untuk memilih, ketik / 2x klik / F2 untuk edit, Ctrl+C / Ctrl+V dari Excel';
+                return;
+            }
+            const r = parseInt(inputEl.getAttribute('data-row'), 10);
+            const c = parseInt(inputEl.getAttribute('data-col'), 10);
+            const colMeta = window.SISWA_GRID_COLUMNS[c];
+            if (box) {
+                box.textContent = colMeta && !isNaN(r) && r >= 0 ? (colMeta.colLetter + (r + 1)) : '-';
+            }
+            if (preview) {
+                const label = colMeta ? colMeta.label : '';
+                const val = inputEl.value || '';
+                preview.textContent = label + (val ? ': ' + val : ' (kosong)');
+            }
+        };
+
+        window.syncSiswaRowMetaAndUmur = (tr, s) => {
+            if (!tr || !s) return;
+            const umurInfo = window.computeUmurSiswa(s.tanggal_lahir || '');
+            tr.setAttribute('data-umur-thn', umurInfo.thn);
+            tr.setAttribute('data-kelas', s.kelas || '-');
+            tr.setAttribute('data-gender', s.gender || '-');
+            tr.setAttribute('data-search', ((s.name || '') + ' ' + (s.nis || '') + ' ' + (s.nisn || '') + ' ' + (s.kelas || '')).toLowerCase());
+
+            const umurCell = tr.querySelector('[data-role="umur-cell"]');
+            if (umurCell) {
+                const inner = umurCell.firstElementChild;
+                if (inner) inner.textContent = umurInfo.thn !== '' ? umurInfo.text : '-';
+                if (umurInfo.thn !== '') {
+                    umurCell.classList.remove('text-gray-400', 'bg-slate-50');
+                    umurCell.classList.add('text-emerald-700', 'bg-emerald-50/70');
+                } else {
+                    umurCell.classList.remove('text-emerald-700', 'bg-emerald-50/70');
+                    umurCell.classList.add('text-gray-400', 'bg-slate-50');
+                }
+            }
+        };
+
+        window.syncSiswaFilterOptions = () => {
+            const kelasSel = document.getElementById('filter-kelas');
+            const umurSel = document.getElementById('filter-umur');
+            const uniqueClasses = new Set();
+            const uniqueAges = new Set();
+
+            (db.students || []).forEach(s => {
+                uniqueClasses.add(s.kelas || '-');
+                const u = window.computeUmurSiswa(s.tanggal_lahir || '');
+                if (u.thn !== '') uniqueAges.add(parseInt(u.thn, 10));
+            });
+
+            if (kelasSel) {
+                const prevK = kelasSel.value;
+                const opts = ['<option value="">Semua Kelas</option>']
+                    .concat(Array.from(uniqueClasses).sort().map(k => `<option value="${window.escapeSiswaAttr(k)}">${window.escapeSiswaAttr(k)}</option>`));
+                kelasSel.innerHTML = opts.join('');
+                if (prevK && Array.from(uniqueClasses).includes(prevK)) kelasSel.value = prevK;
+            }
+            if (umurSel) {
+                const prevU = umurSel.value;
+                const opts = ['<option value="">Semua Umur</option>']
+                    .concat(Array.from(uniqueAges).sort((a, b) => a - b).map(u => `<option value="${u}">${u} Tahun</option>`));
+                umurSel.innerHTML = opts.join('');
+                if (prevU && uniqueAges.has(parseInt(prevU, 10))) umurSel.value = prevU;
+            }
+            const totalBadge = document.getElementById('siswa-total-count');
+            if (totalBadge) totalBadge.textContent = (db.students ? db.students.length : 0) + ' Siswa';
+        };
+
+        window.reIndexSiswaGridRows = () => {
+            const tbody = document.querySelector('#table-siswa-data tbody');
+            if (!tbody) return;
+            let visibleRowIdx = 0;
+            let visibleRealCount = 0;
+            const rows = tbody.querySelectorAll('tr.data-siswa-row');
+            rows.forEach(tr => {
+                const isHidden = tr.style.display === 'none';
+                const isDraft = tr.hasAttribute('data-draft');
+                const numCell = tr.querySelector('[data-role="row-num"]');
+                const inputs = tr.querySelectorAll('.grid-input');
+                if (isHidden) {
+                    inputs.forEach(inp => inp.setAttribute('data-row', '-1'));
+                } else {
+                    const currentR = visibleRowIdx++;
+                    if (!isDraft) {
+                        visibleRealCount++;
+                        if (numCell) numCell.textContent = String(visibleRealCount);
+                    } else {
+                        if (numCell) numCell.textContent = '+';
+                    }
+                    inputs.forEach(inp => inp.setAttribute('data-row', String(currentR)));
+                }
+            });
+        };
+
+        window.appendSiswaDraftRowEl = (tbody, rowIdx) => {
+            if (!tbody) return null;
+            const tpl = document.createElement('tbody');
+            tpl.innerHTML = window.buildSiswaRowHtml({}, rowIdx, true).trim();
+            const newTr = tpl.firstElementChild;
+            tbody.appendChild(newTr);
+            return newTr;
+        };
+
+        window.ensureTrailingSiswaDraftRow = () => {
+            const tbody = document.querySelector('#table-siswa-data tbody');
+            if (!tbody) return;
+            const rows = tbody.querySelectorAll('tr.data-siswa-row');
+            const last = rows[rows.length - 1];
+            if (!last || !last.hasAttribute('data-draft')) {
+                window.appendSiswaDraftRowEl(tbody, rows.length);
+            }
+        };
+
+        window.promoteSiswaDraftRowIfNeeded = (tr) => {
+            if (!tr || !tr.hasAttribute('data-draft')) {
+                const sid = tr ? tr.getAttribute('data-student-id') : '';
+                return db.students.find(x => String(x.id) === String(sid)) || null;
+            }
+            const newRec = window.createBlankSiswaRecord();
+            db.students.push(newRec);
+            tr.removeAttribute('data-draft');
+            tr.setAttribute('data-student-id', String(newRec.id));
+            tr.classList.remove('bg-slate-50/40');
+            tr.classList.add('bg-white');
+
+            const aksiCell = tr.querySelector('[data-role="aksi-cell"]');
+            if (aksiCell) {
+                const escId = window.escapeSiswaAttr(newRec.id);
+                aksiCell.innerHTML = `
+                    <div class="flex items-center justify-center gap-1 px-1">
+                        <button type="button" onclick="window.openModalSiswa('${escId}')" class="text-blue-600 hover:bg-blue-100 w-6 h-6 rounded transition flex items-center justify-center text-xs" title="Edit Detail Form"><i class="fas fa-pencil-alt"></i></button>
+                        <button type="button" onclick="window.deleteSiswa('${escId}')" class="text-red-500 hover:bg-red-100 w-6 h-6 rounded transition flex items-center justify-center text-xs" title="Hapus Siswa"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+            }
+            window.ensureTrailingSiswaDraftRow();
+            window.reIndexSiswaGridRows();
+            window.syncSiswaFilterOptions();
+            return newRec;
+        };
+
+        window.onSiswaGridCellInput = (inputEl, opts = {}) => {
+            if (!inputEl) return;
+            const tr = inputEl.closest('tr.data-siswa-row');
+            if (!tr) return;
+            const field = inputEl.getAttribute('data-field');
+            if (!field) return;
+
+            const rawVal = inputEl.value;
+            if (tr.hasAttribute('data-draft') && rawVal.trim() === '') {
+                return;
+            }
+
+            const student = window.promoteSiswaDraftRowIfNeeded(tr);
+            if (!student) return;
+
+            if (field === 'tanggal_lahir') {
+                const parsedISO = window.parseSiswaTanggalLahir(rawVal);
+                if (parsedISO) {
+                    student.tanggal_lahir = parsedISO;
+                } else if (rawVal.trim() === '') {
+                    student.tanggal_lahir = '';
+                } else if (!opts.deferInvalidDate) {
+                    student.tanggal_lahir = rawVal.trim();
+                }
+            } else if (field === 'gender') {
+                student.gender = rawVal.trim().toUpperCase();
+            } else {
+                student[field] = rawVal;
+            }
+
+            window.syncSiswaRowMetaAndUmur(tr, student);
+            window.updateSiswaActiveCellLabel(inputEl);
+            if (!opts.skipSave) {
+                window._scheduleSiswaSaveDB();
+            }
+        };
+
+        window.onSiswaGridCellCommit = (inputEl, opts = {}) => {
+            if (!inputEl) return;
+            const tr = inputEl.closest('tr.data-siswa-row');
+            if (!tr) return;
+            const field = inputEl.getAttribute('data-field');
+            if (!field) return;
+
+            const rawVal = inputEl.value;
+            if (tr.hasAttribute('data-draft')) {
+                if (rawVal.trim() === '') return;
+            }
+
+            const student = window.promoteSiswaDraftRowIfNeeded(tr);
+            if (!student) return;
+
+            const normalized = window.normalizeSiswaFieldValue(field, rawVal);
+            student[field] = normalized;
+
+            if (field === 'tanggal_lahir') {
+                inputEl.value = normalized ? window.formatSiswaTglDisplay(normalized) : '';
+            } else {
+                inputEl.value = normalized;
+            }
+
+            window.syncSiswaRowMetaAndUmur(tr, student);
+            window.updateSiswaActiveCellLabel(inputEl);
+            if (!opts.skipMetaSync) {
+                window.syncSiswaFilterOptions();
+            }
+            if (!opts.skipSave) {
+                window._flushSiswaSaveDB();
+            }
+        };
+
+        window.tambahBarisSiswaExcel = (focusNew = true) => {
+            const tbody = document.querySelector('#table-siswa-data tbody');
+            if (!tbody) return;
+            const existingRows = tbody.querySelectorAll('tr.data-siswa-row').length;
+            const newTr = window.appendSiswaDraftRowEl(tbody, existingRows);
+            window.reIndexSiswaGridRows();
+            if (focusNew && newTr) {
+                const firstCell = newTr.querySelector('.grid-input[data-col="2"]') || newTr.querySelector('.grid-input');
+                if (firstCell) {
+                    const table = tbody.closest('table');
+                    if (table) {
+                        table.querySelectorAll('.grid-input.selected').forEach(el => el.classList.remove('selected'));
+                    }
+                    firstCell.classList.add('selected');
+                    firstCell.focus();
+                    window.updateSiswaActiveCellLabel(firstCell);
+                }
+            }
+        };
+
+        window.handleSiswaGridNav = (e, inputEl) => {
+            if (!inputEl) return;
+            const table = inputEl.closest('table');
+            if (!table) return;
+
+            const row = parseInt(inputEl.getAttribute('data-row'), 10);
+            const col = parseInt(inputEl.getAttribute('data-col'), 10);
+            const isEditing = inputEl.classList.contains('is-editing') || !inputEl.hasAttribute('readonly');
+            const maxCol = window.SISWA_GRID_COLUMNS.length - 1;
+
+            const exitEditMode = (restoreOrig = false) => {
+                if (restoreOrig && inputEl.dataset.origVal !== undefined) {
+                    inputEl.value = inputEl.dataset.origVal;
+                    window.onSiswaGridCellCommit(inputEl);
+                } else {
+                    window.onSiswaGridCellCommit(inputEl);
+                }
+                inputEl.setAttribute('readonly', 'true');
+                inputEl.classList.remove('is-editing');
+            };
+
+            const selectSingleCell = (cell) => {
+                if (!cell) return;
+                table.querySelectorAll('.grid-input.selected').forEach(el => el.classList.remove('selected'));
+                cell.classList.add('selected');
+                table._siswaAnchor = cell;
+                cell.focus();
+                if (typeof cell.scrollIntoView === 'function') {
+                    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }
+                window.updateSiswaActiveCellLabel(cell);
+            };
+
+            if (e.key === 'F2') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!isEditing) {
+                    inputEl.dataset.origVal = inputEl.value;
+                    inputEl.removeAttribute('readonly');
+                    inputEl.classList.add('is-editing');
+                    inputEl.focus();
+                    try {
+                        const len = inputEl.value.length;
+                        inputEl.setSelectionRange(len, len);
+                    } catch (_) {}
+                }
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                if (isEditing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    exitEditMode(true);
+                    selectSingleCell(inputEl);
+                }
+                return;
+            }
+
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A') && !isEditing) {
+                e.preventDefault();
+                e.stopPropagation();
+                table.querySelectorAll('.grid-input').forEach(el => {
+                    const rVal = parseInt(el.getAttribute('data-row'), 10);
+                    if (rVal >= 0) el.classList.add('selected');
+                });
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!isEditing) {
+                    inputEl.dataset.origVal = inputEl.value;
+                    inputEl.removeAttribute('readonly');
+                    inputEl.classList.add('is-editing');
+                    inputEl.focus();
+                } else {
+                    exitEditMode(false);
+                    let nextCell = table.querySelector(`.grid-input[data-row="${row + 1}"][data-col="${col}"]`);
+                    if (!nextCell) {
+                        window.tambahBarisSiswaExcel(false);
+                        nextCell = table.querySelector(`.grid-input[data-row="${row + 1}"][data-col="${col}"]`);
+                    }
+                    selectSingleCell(nextCell || inputEl);
+                }
+                return;
+            }
+
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (isEditing) exitEditMode(false);
+                let nextRow = row;
+                let nextCol = e.shiftKey ? col - 1 : col + 1;
+                if (nextCol > maxCol) {
+                    nextCol = 0;
+                    nextRow++;
+                } else if (nextCol < 0) {
+                    nextCol = maxCol;
+                    nextRow--;
+                }
+                if (nextRow < 0) return;
+                let nextCell = table.querySelector(`.grid-input[data-row="${nextRow}"][data-col="${nextCol}"]`);
+                if (!nextCell && !e.shiftKey) {
+                    window.tambahBarisSiswaExcel(false);
+                    nextCell = table.querySelector(`.grid-input[data-row="${nextRow}"][data-col="${nextCol}"]`);
+                }
+                selectSingleCell(nextCell);
+                return;
+            }
+
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                if (isEditing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                    return; // biarkan kursor teks bergerak normal di dalam sel saat mode edit
+                }
+                if (isEditing) {
+                    exitEditMode(false);
+                }
+                let nextRow = row;
+                let nextCol = col;
+                if (e.key === 'ArrowUp') nextRow--;
+                else if (e.key === 'ArrowDown') nextRow++;
+                else if (e.key === 'ArrowLeft') nextCol--;
+                else if (e.key === 'ArrowRight') nextCol++;
+
+                let nextCell = table.querySelector(`.grid-input[data-row="${nextRow}"][data-col="${nextCol}"]`);
+                if (!nextCell && e.key === 'ArrowDown') {
+                    const lastTr = table.querySelector('tbody tr.data-siswa-row:last-child');
+                    if (lastTr && !lastTr.hasAttribute('data-draft')) {
+                        window.tambahBarisSiswaExcel(false);
+                        nextCell = table.querySelector(`.grid-input[data-row="${nextRow}"][data-col="${nextCol}"]`);
+                    }
+                }
+                if (nextCell) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.shiftKey) {
+                        const anchor = (table._siswaAnchor && table.contains(table._siswaAnchor)) ? table._siswaAnchor : inputEl;
+                        table._siswaAnchor = anchor;
+                        const r1 = parseInt(anchor.getAttribute('data-row'), 10);
+                        const c1 = parseInt(anchor.getAttribute('data-col'), 10);
+                        const r2 = parseInt(nextCell.getAttribute('data-row'), 10);
+                        const c2 = parseInt(nextCell.getAttribute('data-col'), 10);
+                        table.querySelectorAll('.grid-input.selected').forEach(el => el.classList.remove('selected'));
+                        for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+                            for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+                                const sc = table.querySelector(`.grid-input[data-row="${r}"][data-col="${c}"]`);
+                                if (sc) sc.classList.add('selected');
+                            }
+                        }
+                        nextCell.focus();
+                        window.updateSiswaActiveCellLabel(nextCell);
+                    } else {
+                        selectSingleCell(nextCell);
+                    }
+                }
+            }
+        };
+
+        window.handlePasteSiswaGrid = (table, startR, startC, pasteRows, selectedCells) => {
+            if (!table || !pasteRows || pasteRows.length === 0) return;
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+
+            // Jika paste 1 sel tunggal ke banyak sel yang diblok (fill selection ala Excel)
+            if (pasteRows.length === 1 && pasteRows[0].length === 1 && selectedCells && selectedCells.length > 1) {
+                const singleVal = pasteRows[0][0];
+                selectedCells.forEach(cell => {
+                    cell.value = singleVal;
+                    window.onSiswaGridCellCommit(cell, { skipSave: true, skipMetaSync: true });
+                });
+                window.syncSiswaFilterOptions();
+                window._flushSiswaSaveDB();
+                window.addAktivitas && window.addAktivitas('siswa', 'Paste Excel Data Siswa', `${selectedCells.length} sel diperbarui`);
+                return;
+            }
+
+            // Pastikan jumlah baris terlihat mencukupi untuk menampung hasil paste multi-baris
+            let visibleRowsCount = Array.from(tbody.querySelectorAll('tr.data-siswa-row')).filter(tr => tr.style.display !== 'none').length;
+            const neededRows = startR + pasteRows.length;
+            while (visibleRowsCount < neededRows) {
+                window.appendSiswaDraftRowEl(tbody, visibleRowsCount);
+                visibleRowsCount++;
+            }
+            window.reIndexSiswaGridRows();
+
+            const maxColIdx = window.SISWA_GRID_COLUMNS.length - 1;
+            const pastedCells = [];
+            pasteRows.forEach((rowData, i) => {
+                const r = startR + i;
+                rowData.forEach((val, j) => {
+                    const c = startC + j;
+                    if (c > maxColIdx) return;
+                    const cell = table.querySelector(`.grid-input[data-row="${r}"][data-col="${c}"]`);
+                    if (cell) {
+                        cell.value = val;
+                        window.onSiswaGridCellCommit(cell, { skipSave: true, skipMetaSync: true });
+                        pastedCells.push(cell);
+                    }
+                });
+            });
+
+            if (pastedCells.length > 0) {
+                table.querySelectorAll('.grid-input.selected').forEach(el => el.classList.remove('selected'));
+                pastedCells.forEach(el => el.classList.add('selected'));
+                window.updateSiswaActiveCellLabel(pastedCells[0]);
+            }
+            window.ensureTrailingSiswaDraftRow();
+            window.reIndexSiswaGridRows();
+            window.syncSiswaFilterOptions();
+            window._flushSiswaSaveDB();
+            window.addAktivitas && window.addAktivitas('siswa', 'Paste Excel Data Siswa', `${pasteRows.length} baris ditempel`);
+        };
+
         window.filterSiswaDataTable = () => {
             const searchVal = (document.getElementById('search-siswa')?.value || '').toLowerCase();
             const umurVal = document.getElementById('filter-umur')?.value || '';
             const kelasVal = document.getElementById('filter-kelas')?.value || '';
             const genderVal = document.getElementById('filter-gender')?.value || '';
-            
-            let visibleCount = 1;
-            const rows = document.querySelectorAll('.data-siswa-row');
+            const hasActiveFilter = !!(searchVal || umurVal || kelasVal || genderVal);
+
+            const rows = document.querySelectorAll('#table-siswa-data tr.data-siswa-row');
             rows.forEach(row => {
+                if (row.hasAttribute('data-draft')) {
+                    row.style.display = hasActiveFilter ? 'none' : '';
+                    return;
+                }
                 const searchData = row.getAttribute('data-search') || '';
                 const matchSearch = searchData.includes(searchVal);
                 const matchUmur = umurVal === '' || row.getAttribute('data-umur-thn') === umurVal;
                 const matchKelas = kelasVal === '' || row.getAttribute('data-kelas') === kelasVal;
                 const matchGender = genderVal === '' || row.getAttribute('data-gender') === genderVal;
-                
-                if (matchSearch && matchUmur && matchKelas && matchGender) {
-                    row.style.display = '';
-                    row.cells[0].innerText = visibleCount++;
-                } else {
-                    row.style.display = 'none';
-                }
+
+                row.style.display = (matchSearch && matchUmur && matchKelas && matchGender) ? '' : 'none';
             });
+            window.reIndexSiswaGridRows();
         };
 
         function renderDataSiswa() {
+            window.ensureSiswaExcelStyles();
             let uniqueAges = new Set();
             let uniqueClasses = new Set();
-            let trs = db.students.map((s, index) => {
-                let umurStr = '-';
-                let umurThnVal = '';
-                if(s.tanggal_lahir) {
-                    const tgl = new Date(s.tanggal_lahir);
-                    const hariIni = new Date();
-                    if(!isNaN(tgl)) {
-                        let umurThn = hariIni.getFullYear() - tgl.getFullYear();
-                        let umurBln = hariIni.getMonth() - tgl.getMonth();
-                        if (umurBln < 0 || (umurBln === 0 && hariIni.getDate() < tgl.getDate())) {
-                            umurThn--;
-                            umurBln += 12;
-                        }
-                        if (hariIni.getDate() < tgl.getDate()) {
-                            umurBln--;
-                            if (umurBln < 0) umurBln += 12;
-                        }
-                        umurStr = umurThn + ' th ' + umurBln + ' bln';
-                        umurThnVal = String(umurThn);
-                        uniqueAges.add(umurThn);
-                    }
-                }
-                uniqueClasses.add(s.kelas || '-');
-                const searchStr = (s.name + ' ' + (s.nis || '') + ' ' + (s.nisn || '')).toLowerCase();
-                return `
-                <tr class="border-b border-gray-50 hover:bg-blue-50 transition-colors group cursor-pointer data-siswa-row" data-umur-thn="${umurThnVal}" data-kelas="${s.kelas || '-'}" data-gender="${s.gender || '-'}" data-search="${searchStr}">
-                    <td class="py-4 px-4 text-center text-gray-500">${index + 1}</td>
-                    <td class="py-4 px-4"><div class="font-medium text-gray-900">${s.name}</div><div class="text-xs text-gray-500">NIS: ${s.nis || '-'} | NISN: ${s.nisn}</div></td>
-                    <td class="py-4 px-4 text-center"><span class="bg-gray-100 px-2 py-1 rounded text-xs font-medium">${s.gender}</span></td>
-                    <td class="py-4 px-4 text-center"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">${s.kelas || '-'}</span></td>
-                    <td class="py-4 px-4 text-center"><div class="text-xs font-semibold text-gray-700 bg-blue-50 px-2 py-1 rounded inline-block border border-blue-100">${umurStr}</div></td>
-                    <td class="py-4 px-4 hidden md:table-cell"><div class="text-sm text-gray-700"><i class="fas fa-phone-alt text-gray-400 mr-1 text-xs"></i> ${s.hp || '-'}</div><div class="text-xs text-gray-500 mt-1 line-clamp-1 w-48">${s.alamat || '-'}</div></td>
-                    <td class="py-4 px-4 text-center">
-                        <button onclick="openModalSiswa(${s.id})" class="text-blue-500 hover:bg-blue-100 w-8 h-8 rounded-full transition mr-1" title="Edit"><i class="fas fa-pencil-alt"></i></button>
-                        <button onclick="deleteSiswa(${s.id})" class="text-red-500 hover:bg-red-100 w-8 h-8 rounded-full transition" title="Hapus"><i class="fas fa-trash"></i></button>
-                    </td>
-                </tr>
-            `}).join('');
 
-            if(db.students.length === 0) {
-                trs = `<tr><td colspan="7" class="py-10 text-center text-gray-500"><i class="fas fa-users text-4xl mb-3 text-gray-300 block"></i>Belum ada data siswa.</td></tr>`;
+            (db.students || []).forEach(s => {
+                const umurInfo = window.computeUmurSiswa(s.tanggal_lahir || '');
+                if (umurInfo.thn !== '') uniqueAges.add(parseInt(umurInfo.thn, 10));
+                uniqueClasses.add(s.kelas || '-');
+            });
+
+            const realRowsHtml = (db.students || []).map((s, index) => window.buildSiswaRowHtml(s, index, false)).join('');
+            const draftStartIdx = (db.students || []).length;
+            const draftCount = 3;
+            let draftRowsHtml = '';
+            for (let d = 0; d < draftCount; d++) {
+                draftRowsHtml += window.buildSiswaRowHtml({}, draftStartIdx + d, true);
             }
 
+            let excelLetterHeaders = '<th class="py-1 px-1 text-center border border-[#cbd5e1] bg-[#e2e8f0] text-gray-500 sticky left-0 z-30 w-11 min-w-[44px]"><i class="fas fa-caret-right rotate-45 text-[10px]"></i></th>';
+            let colLabelHeaders = '<th class="py-2 px-1 text-center border border-[#15803d] bg-[#1d6f42] sticky left-0 z-30 w-11 min-w-[44px]">No</th>';
+
+            window.SISWA_GRID_COLUMNS.forEach(col => {
+                excelLetterHeaders += `<th class="py-1 px-2 text-center border border-[#cbd5e1] bg-[#eef2f6] text-slate-600 font-mono font-bold">${col.colLetter}</th>`;
+                colLabelHeaders += `<th class="py-2 px-2 text-center border border-[#15803d]">${col.label}</th>`;
+                if (col.key === 'tanggal_lahir') {
+                    excelLetterHeaders += '<th class="py-1 px-2 text-center border border-[#cbd5e1] bg-emerald-100/80 text-emerald-700 font-mono font-bold" title="Kolom Rumus Otomatis">fx</th>';
+                    colLabelHeaders += '<th class="py-2 px-2 text-center border border-[#15803d] bg-[#15803d] text-emerald-100" title="Dihitung otomatis dari Tanggal Lahir">Umur <span class="text-[9px] font-normal">(Auto)</span></th>';
+                }
+            });
+            excelLetterHeaders += '<th class="py-1 px-2 text-center border border-[#cbd5e1] bg-[#eef2f6] text-slate-500 font-mono">...</th>';
+            colLabelHeaders += '<th class="py-2 px-2 text-center border border-[#15803d] w-20 min-w-[80px]">Aksi</th>';
+
             return `
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div class="p-5 border-b border-gray-100 flex flex-col md:flex-row justify-between items-center bg-gray-50 gap-4">
-                        <div class="relative w-full md:w-auto flex flex-col sm:flex-row gap-2 flex-wrap">
-                            <div class="relative w-full sm:w-48 xl:w-56">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 flex flex-col xl:flex-row justify-between items-center bg-gray-50 gap-3">
+                        <div class="relative w-full xl:w-auto flex flex-col sm:flex-row gap-2 flex-wrap">
+                            <div class="relative w-full sm:w-44 xl:w-52">
                                 <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                                <input type="text" id="search-siswa" oninput="window.filterSiswaDataTable()" placeholder="Cari siswa..." class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition">
+                                <input type="text" id="search-siswa" oninput="window.filterSiswaDataTable()" placeholder="Cari siswa..." class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm bg-white transition">
                             </div>
-                            <select id="filter-gender" onchange="window.filterSiswaDataTable()" class="w-full sm:w-auto px-2 lg:px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm bg-white cursor-pointer transition">
+                            <select id="filter-gender" onchange="window.filterSiswaDataTable()" class="w-full sm:w-auto px-2 lg:px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm bg-white cursor-pointer transition">
                                 <option value="">Semua L/P</option>
                                 <option value="L">Laki-Laki (L)</option>
                                 <option value="P">Perempuan (P)</option>
                             </select>
-                            <select id="filter-kelas" onchange="window.filterSiswaDataTable()" class="w-full sm:w-auto px-2 lg:px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm bg-white cursor-pointer transition">
+                            <select id="filter-kelas" onchange="window.filterSiswaDataTable()" class="w-full sm:w-auto px-2 lg:px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm bg-white cursor-pointer transition">
                                 <option value="">Semua Kelas</option>
-                                ${Array.from(uniqueClasses).sort().map(k => `<option value="${k}">${k}</option>`).join('')}
+                                ${Array.from(uniqueClasses).sort().map(k => `<option value="${window.escapeSiswaAttr(k)}">${window.escapeSiswaAttr(k)}</option>`).join('')}
                             </select>
-                            <select id="filter-umur" onchange="window.filterSiswaDataTable()" class="w-full sm:w-auto px-2 lg:px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm bg-white cursor-pointer transition">
+                            <select id="filter-umur" onchange="window.filterSiswaDataTable()" class="w-full sm:w-auto px-2 lg:px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm bg-white cursor-pointer transition">
                                 <option value="">Semua Umur</option>
                                 ${Array.from(uniqueAges).sort((a,b)=>a-b).map(u => `<option value="${u}">${u} Tahun</option>`).join('')}
                             </select>
                         </div>
-                        <div class="grid grid-cols-2 md:flex gap-2 w-full md:w-auto mt-3 md:mt-0">
-                            <button onclick="window.downloadTemplateSiswa()" class="bg-gray-600 text-white px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl hover:bg-gray-700 transition shadow font-medium text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap" title="Unduh Template Excel">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:flex gap-2 w-full xl:w-auto">
+                            <button onclick="window.tambahBarisSiswaExcel()" class="bg-emerald-600 text-white px-3 py-2 rounded-xl hover:bg-emerald-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap" title="Tambah baris kosong ala Excel">
+                                <i class="fas fa-table"></i> + Baris
+                            </button>
+                            <button onclick="window.downloadTemplateSiswa()" class="bg-gray-600 text-white px-3 py-2 rounded-xl hover:bg-gray-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap" title="Unduh Template Excel">
                                 <i class="fas fa-file-download"></i> Template
                             </button>
-                            <button onclick="window.exportSiswa()" class="bg-green-600 text-white px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl hover:bg-green-700 transition shadow font-medium text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap">
+                            <button onclick="window.exportSiswa()" class="bg-green-600 text-white px-3 py-2 rounded-xl hover:bg-green-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <i class="fas fa-file-excel"></i> Export
                             </button>
-                            <label class="bg-yellow-500 text-white px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl hover:bg-yellow-600 transition shadow font-medium text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap mb-0">
+                            <label class="bg-yellow-500 text-white px-3 py-2 rounded-xl hover:bg-yellow-600 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap mb-0">
                                 <i class="fas fa-upload"></i> Import
                                 <input type="file" accept=".xlsx, .xls" class="hidden" onchange="window.importSiswa(event)">
                             </label>
-                            <button onclick="window.openModalSiswa()" class="bg-blue-600 text-white px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl hover:bg-blue-700 transition shadow font-medium text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap">
+                            <button onclick="window.openModalSiswa()" class="bg-blue-600 text-white px-3 py-2 rounded-xl hover:bg-blue-700 transition shadow font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap col-span-2 sm:col-span-1">
                                 <i class="fas fa-plus"></i> Tambah
                             </button>
                         </div>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse whitespace-nowrap">
-                            <thead>
-                                <tr class="bg-white text-gray-500 text-xs uppercase tracking-wider border-b border-gray-200">
-                                    <th class="py-4 px-4 text-center w-16">No</th>
-                                    <th class="py-4 px-4">Profil Siswa</th>
-                                    <th class="py-4 px-4 text-center">L/P</th>
-                                    <th class="py-4 px-4 text-center">Kelas</th>
-                                    <th class="py-4 px-4 text-center">Umur</th>
-                                    <th class="py-4 px-4 hidden md:table-cell">Kontak & Alamat</th>
-                                    <th class="py-4 px-4 text-center w-24">Aksi</th>
+
+                    <!-- Excel Formula Bar & Info Strip -->
+                    <div class="px-3 py-1.5 bg-[#f8fafc] border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span id="siswa-active-cell" class="px-2 py-0.5 bg-white border border-gray-300 rounded font-mono font-bold text-[#1d6f42] min-w-[44px] text-center shadow-2xs">-</span>
+                            <span class="px-1.5 py-0.5 font-serif italic font-bold text-emerald-700 border-r border-gray-300 select-none">fx</span>
+                            <span id="siswa-formula-preview" class="text-gray-600 truncate">Klik sel untuk memilih, ketik / 2x klik / F2 untuk edit langsung, Ctrl+C / Ctrl+V dari Excel (Umur otomatis)</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span id="siswa-total-count" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${(db.students || []).length} Siswa</span>
+                            <span class="hidden lg:inline-block text-[11px] text-gray-500"><i class="fas fa-lock text-emerald-600 mr-1"></i>Umur otomatis &amp; terkunci</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto overflow-y-auto max-h-[70vh] custom-scrollbar relative">
+                        <table id="table-siswa-data" class="w-full text-left border-collapse whitespace-nowrap select-none" onpaste="window.handlePasteGridData(event)">
+                            <thead class="sticky top-0 z-30 shadow-sm">
+                                <tr class="text-[10px]">
+                                    ${excelLetterHeaders}
+                                </tr>
+                                <tr class="bg-[#1d6f42] text-white text-[11px] uppercase tracking-wider font-semibold">
+                                    ${colLabelHeaders}
                                 </tr>
                             </thead>
-                            <tbody>${trs}</tbody>
+                            <tbody>${realRowsHtml}${draftRowsHtml}</tbody>
                         </table>
                     </div>
                 </div>
@@ -6169,6 +6891,8 @@ Terima kasih!`;
 
         // --- Modul 3: Nilai Siswa (Dipindahkan ke bawah) ---
         window.initGridSelection = () => {
+            if (window._gridSelectionInitialized) return;
+            window._gridSelectionInitialized = true;
             let isDragging = false;
             let startInput = null;
 
@@ -6195,6 +6919,7 @@ Terima kasih!`;
                 const maxC = Math.max(c1, c2);
 
                 for (let r = minR; r <= maxR; r++) {
+                    if (r < 0) continue;
                     for (let c = minC; c <= maxC; c++) {
                         const cell = table.querySelector(`.grid-input[${rowAttr}="${r}"][${colAttr}="${c}"]`);
                         if (cell) cell.classList.add('selected');
@@ -6204,7 +6929,7 @@ Terima kasih!`;
 
             document.addEventListener('mousedown', (e) => {
                 const table = e.target.closest('table');
-                if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal'))) return;
+                if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal') && !table.id.includes('table-siswa'))) return;
                 
                 if (e.button !== 0) return; // Ignore right-click/middle-click for drag selection
                 
@@ -6216,10 +6941,24 @@ Terima kasih!`;
                 }
                 if (e.target.classList.contains('is-editing')) return;
                 
+                if (e.shiftKey && table._siswaAnchor && table.contains(table._siswaAnchor)) {
+                    selectRange(table._siswaAnchor, e.target);
+                    setTimeout(() => e.target.focus(), 0);
+                    if (table.id === 'table-siswa-data' && window.updateSiswaActiveCellLabel) {
+                        window.updateSiswaActiveCellLabel(e.target);
+                    }
+                    e.preventDefault();
+                    return;
+                }
+
                 isDragging = true;
                 startInput = e.target;
+                table._siswaAnchor = e.target;
                 clearSelection(table);
                 startInput.classList.add('selected');
+                if (table.id === 'table-siswa-data' && window.updateSiswaActiveCellLabel) {
+                    window.updateSiswaActiveCellLabel(startInput);
+                }
                 
                 setTimeout(() => startInput.focus(), 0); 
                 e.preventDefault(); 
@@ -6228,7 +6967,10 @@ Terima kasih!`;
             document.addEventListener('mouseover', (e) => {
                 if (!isDragging || !startInput) return;
                 if (e.target.classList.contains('grid-input')) {
-                    selectRange(startInput, e.target);
+                    const startTbl = startInput.closest('table');
+                    if (startTbl && e.target.closest('table') === startTbl) {
+                        selectRange(startInput, e.target);
+                    }
                 }
             });
 
@@ -6238,12 +6980,14 @@ Terima kasih!`;
 
             document.addEventListener('dblclick', (e) => {
                 const table = e.target.closest('table');
-                if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal'))) return;
+                if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal') && !table.id.includes('table-siswa'))) return;
                 
                 if (e.target.classList.contains('grid-input')) {
                     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                        e.target.dataset.origVal = e.target.value;
                         e.target.removeAttribute('readonly');
                     } else {
+                        e.target.dataset.origVal = e.target.innerText;
                         e.target.contentEditable = "true";
                     }
                     e.target.classList.add('is-editing');
@@ -6262,22 +7006,31 @@ Terima kasih!`;
                         e.preventDefault(); 
                         const table = selectedCells[0].closest('table');
                         const text = getGridSelectionText(table, selectedCells[0]);
-                        if (text) {
+                        if (text !== undefined && text !== null && text !== '') {
                             try {
                                 await navigator.clipboard.writeText(text);
                                 document.querySelectorAll('.grid-input.copied').forEach(el => el.classList.remove('copied'));
                                 selectedCells.forEach(el => el.classList.add('copied'));
                                 
                                 if (e.key === 'x' || e.key === 'X') {
+                                    const isSiswaTbl = table && table.id && table.id.includes('table-siswa');
                                     selectedCells.forEach(el => {
                                         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                                             el.value = '';
-                                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                                            if (isSiswaTbl && window.onSiswaGridCellCommit) {
+                                                window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
+                                            } else {
+                                                el.dispatchEvent(new Event('input', { bubbles: true }));
+                                            }
                                         } else {
                                             el.innerText = '';
                                             el.dispatchEvent(new Event('blur', { bubbles: true }));
                                         }
                                     });
+                                    if (isSiswaTbl) {
+                                        window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
+                                        window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                                    }
                                 }
                             } catch(err) {
                                 console.error('Clipboard failed', err);
@@ -6294,11 +7047,30 @@ Terima kasih!`;
 
                 const isReadonly = (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') ? target.hasAttribute('readonly') : target.contentEditable === "false";
 
+                // Izinkan browser memicu event native paste saat fokus di sel <input readonly> pada Data Siswa
+                if (isReadonly && !isEditing && (e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V') && table.id && table.id.includes('table-siswa')) {
+                    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+                        target.dataset.origVal = target.value;
+                        target._allowSiswaPasteTemp = true;
+                        target.removeAttribute('readonly');
+                        setTimeout(() => {
+                            if (target._allowSiswaPasteTemp) {
+                                delete target._allowSiswaPasteTemp;
+                                target.setAttribute('readonly', 'true');
+                                target.classList.remove('is-editing');
+                            }
+                        }, 0);
+                    }
+                    return;
+                }
+
                 if (isReadonly && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
                     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+                        target.dataset.origVal = target.value;
                         target.removeAttribute('readonly');
                         target.value = '';
                     } else {
+                        target.dataset.origVal = target.innerText;
                         target.contentEditable = "true";
                         target.innerText = '';
                     }
@@ -6312,8 +7084,10 @@ Terima kasih!`;
                     e.preventDefault();
                     if (isReadonly) {
                         if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+                            target.dataset.origVal = target.value;
                             target.removeAttribute('readonly');
                         } else {
+                            target.dataset.origVal = target.innerText;
                             target.contentEditable = "true";
                         }
                         target.classList.add('is-editing');
@@ -6332,15 +7106,25 @@ Terima kasih!`;
                 if (isReadonly && (e.key === 'Backspace' || e.key === 'Delete')) {
                     e.preventDefault();
                     const selected = table.querySelectorAll('.grid-input.selected');
-                    selected.forEach(el => {
+                    const cellsToClear = selected.length > 0 ? Array.from(selected) : [target];
+                    const isSiswaTbl = table.id && table.id.includes('table-siswa');
+                    cellsToClear.forEach(el => {
                         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                             el.value = '';
-                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                            if (isSiswaTbl && window.onSiswaGridCellCommit) {
+                                window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
+                            } else {
+                                el.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
                         } else {
                             el.innerText = '';
                             el.dispatchEvent(new Event('blur', { bubbles: true })); // trigger save for div
                         }
                     });
+                    if (isSiswaTbl) {
+                        window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
+                        window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                    }
                 }
             });
 
@@ -6441,23 +7225,32 @@ Terima kasih!`;
                     
                     document.querySelectorAll('.grid-input.copied').forEach(el => el.classList.remove('copied'));
                     
+                    const isSiswaTbl = table && table.id && table.id.includes('table-siswa');
                     const cellsToCut = selectedCells.length > 0 ? Array.from(selectedCells) : (active ? [active] : []);
                     cellsToCut.forEach(el => {
                         el.classList.add('copied');
                         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                             el.value = '';
-                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                            if (isSiswaTbl && window.onSiswaGridCellCommit) {
+                                window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
+                            } else {
+                                el.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
                         } else {
                             el.innerText = '';
                             el.dispatchEvent(new Event('blur', { bubbles: true }));
                         }
                     });
+                    if (isSiswaTbl) {
+                        window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
+                        window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                    }
                 }
             });
 
             document.addEventListener('contextmenu', (e) => {
                 const table = e.target.closest('table');
-                if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal'))) return;
+                if(!table || (!table.id.includes('table-nilai') && !table.id.includes('table-jurnal') && !table.id.includes('table-siswa'))) return;
                 if (!e.target.classList.contains('grid-input')) return;
                 if (e.target.classList.contains('is-editing')) return; // let native context menu work if editing
 
@@ -6514,16 +7307,25 @@ Terima kasih!`;
                             await navigator.clipboard.writeText(text);
                             const sel = activeTable.querySelectorAll('.grid-input.selected');
                             document.querySelectorAll('.grid-input.copied').forEach(el => el.classList.remove('copied'));
+                            const isSiswaCmTbl = activeTable && activeTable.id && activeTable.id.includes('table-siswa');
                             sel.forEach(el => {
                                 el.classList.add('copied');
                                 if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                                     el.value = '';
-                                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                                    if (isSiswaCmTbl && window.onSiswaGridCellCommit) {
+                                        window.onSiswaGridCellCommit(el, { skipSave: true, skipMetaSync: true });
+                                    } else {
+                                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                                    }
                                 } else {
                                     el.innerText = '';
                                     el.dispatchEvent(new Event('blur', { bubbles: true }));
                                 }
                             });
+                            if (isSiswaCmTbl) {
+                                window.syncSiswaFilterOptions && window.syncSiswaFilterOptions();
+                                window._flushSiswaSaveDB && window._flushSiswaSaveDB();
+                            }
                         } catch(err) {
                             window.showAlert('Gagal mengakses clipboard. Gunakan Ctrl+X.');
                         }
@@ -6568,16 +7370,28 @@ Terima kasih!`;
 
         window.handlePasteGridData = (e) => {
             const target = e.target;
-            if (!target.classList.contains('grid-input')) return;
+            if (!target || !target.classList || !target.classList.contains('grid-input')) return;
+
+            if (target._allowSiswaPasteTemp) {
+                delete target._allowSiswaPasteTemp;
+                target.setAttribute('readonly', 'true');
+                target.classList.remove('is-editing');
+            }
             
             const clipboardData = e.clipboardData || window.clipboardData;
-            const pastedData = clipboardData.getData('Text');
+            const pastedData = clipboardData ? (clipboardData.getData('text/plain') || clipboardData.getData('text') || clipboardData.getData('Text') || '') : '';
             if (!pastedData) return;
+
+            const table = target.closest('table');
+            const isSiswa = table && table.id && table.id.includes('table-siswa');
+            const isNilai = table && table.id && table.id.includes('table-nilai');
+
+            // Jika sedang mengetik di dalam sel Data Siswa dan menempel teks biasa (tanpa tab/baris baru), biarkan paste native di posisi kursor
+            if (isSiswa && target.classList.contains('is-editing') && !pastedData.includes('\t') && !pastedData.includes('\n')) {
+                return;
+            }
             
             e.preventDefault();
-            
-            const table = target.closest('table');
-            const isNilai = table.id.includes('table-nilai');
             
             let pasteRows = [];
             let inQuotes = false;
@@ -6623,6 +7437,11 @@ Terima kasih!`;
 
             const startR = parseInt(startInput.getAttribute(rowAttr));
             const startC = parseInt(startInput.getAttribute(colAttr));
+
+            if (isSiswa && window.handlePasteSiswaGrid) {
+                window.handlePasteSiswaGrid(table, startR, startC, pasteRows, Array.from(selected));
+                return;
+            }
 
             pasteRows.forEach((rowData, i) => {
                 rowData.forEach((val, j) => {
