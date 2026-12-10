@@ -4830,7 +4830,7 @@ ${formatInstruction}`;
                 `;
 
             cellsHtml += `
-                <td class="p-0 border border-[#cbd5e1] bg-[#f8fafc] text-center align-middle w-20 min-w-[80px]" data-role="aksi-cell">
+                <td class="p-0 border border-[#cbd5e1] bg-[#f8fafc] text-center align-middle sticky right-0 z-20 w-20 min-w-[80px] shadow-[-3px_0_6px_-2px_rgba(15,23,42,0.12)]" data-role="aksi-cell">
                     ${actionHtml}
                 </td>
             `;
@@ -5544,8 +5544,8 @@ ${formatInstruction}`;
                     colLabelHeaders += '<th class="py-2 px-2 text-center border border-[#15803d] bg-[#15803d] text-emerald-100" title="Dihitung otomatis dari Tanggal Lahir">Umur <span class="text-[9px] font-normal">(Auto)</span></th>';
                 }
             });
-            excelLetterHeaders += '<th class="py-1 px-2 text-center border border-[#cbd5e1] bg-[#eef2f6] text-slate-500 font-mono">...</th>';
-            colLabelHeaders += '<th class="py-2 px-2 text-center border border-[#15803d] w-20 min-w-[80px]">Aksi</th>';
+            excelLetterHeaders += '<th class="py-1 px-2 text-center border border-[#cbd5e1] bg-[#eef2f6] text-slate-500 font-mono sticky right-0 z-30 w-20 min-w-[80px] shadow-[-3px_0_6px_-2px_rgba(15,23,42,0.12)]">...</th>';
+            colLabelHeaders += '<th class="py-2 px-2 text-center border border-[#15803d] bg-[#1d6f42] sticky right-0 z-30 w-20 min-w-[80px] shadow-[-3px_0_6px_-2px_rgba(15,23,42,0.14)]">Aksi</th>';
 
             const undoCount = (window._siswaUndoStack && window._siswaUndoStack.length) || 0;
             const redoCount = (window._siswaRedoStack && window._siswaRedoStack.length) || 0;
