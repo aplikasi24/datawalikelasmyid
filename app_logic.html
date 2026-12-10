@@ -15392,91 +15392,38 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
             if (typeof window.flushKoreksiSave === 'function') window.flushKoreksiSave(false);
 
-            const info = window.previewKoreksiUjianForNilai();
-            const totalAll = info.allStats.stsCount + info.allStats.sasCount;
-            const totalCur = info.currentStats.stsCount + info.currentStats.sasCount;
             const semLabel = String(window.currentSemester) === '2' ? 'Semester II (Genap)' : 'Semester I (Ganjil)';
+            const result = window.executeTarikKoreksiNilai({
+                scope: 'all',
+                pullSts: true,
+                pullSas: true,
+                useRounding: true
+            });
 
-            if (totalAll === 0) {
-                const msg = `Belum ditemukan nilai di menu Koreksi Ujian untuk <b>${semLabel}</b> (<b>${info.stsJenis}</b> / <b>${info.sasJenis}</b>) pada kelas yang dipilih.<br><span class="text-xs text-gray-500">Silakan isi nilai pada menu Koreksi Ujian terlebih dahulu.</span>`;
+            if (result.totalUpdated > 0) {
                 if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
-                    Swal.fire({ title: 'Data Koreksi Ujian Kosong', html: msg, icon: 'info', confirmButtonText: 'OK', confirmButtonColor: '#4f46e5' });
-                } else if (typeof window.showAlert === 'function') {
-                    await window.showAlert(`Belum ditemukan nilai di Koreksi Ujian untuk ${semLabel} (${info.stsJenis} / ${info.sasJenis}).`);
-                }
-                return;
-            }
-
-            if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
-                const curName = info.curMapel ? String(info.curMapel.nama).replace(/</g, '&lt;') : 'Mapel Ini';
-                const hasMoreMapels = totalAll > totalCur || (window.isRekapSemuaNilaiMode && info.allStats.mapelCount > 0);
-                const res = await Swal.fire({
-                    title: 'Tarik Nilai dari Koreksi Ujian',
-                    html: `
-                        <div class="text-left text-xs space-y-2.5">
-                            <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900">
-                                <div><b>Target:</b> ${semLabel} &bull; Kelas <b>${window.currentKelasNilai || 'Semua Kelas'}</b></div>
-                                <div class="mt-1">Sumber: <b>${info.stsJenis}</b> &rarr; kolom <b>STS</b> &nbsp;|&nbsp; <b>${info.sasJenis}</b> &rarr; kolom <b>${String(window.currentSemester) === '2' ? 'SAT' : 'SAS'}</b></div>
-                            </div>
-                            <div class="flex flex-wrap gap-3 pt-1">
-                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
-                                    <input type="checkbox" id="swal-chk-sts" checked class="rounded text-indigo-600"> Tarik ${info.stsJenis}
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
-                                    <input type="checkbox" id="swal-chk-sas" checked class="rounded text-indigo-600"> Tarik ${info.sasJenis}
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
-                                    <input type="checkbox" id="swal-chk-round" checked class="rounded text-emerald-600"> Bulatkan Nilai
-                                </label>
-                            </div>
-                            <div class="p-2 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                                <div>&bull; <b>${curName}:</b> ${info.currentStats.stsCount} ${info.stsJenis}, ${info.currentStats.sasCount} ${info.sasJenis} siap ditarik.</div>
-                                ${hasMoreMapels ? `<div>&bull; <b>Semua Pelajaran (${info.allStats.mapelCount} mapel):</b> ${info.allStats.stsCount} ${info.stsJenis}, ${info.allStats.sasCount} ${info.sasJenis} siap ditarik.</div>` : ''}
-                            </div>
-                        </div>
-                    `,
-                    icon: 'question',
-                    showCancelButton: true,
-                    showDenyButton: hasMoreMapels,
-                    confirmButtonText: totalCur > 0 ? `Tarik ${curName}` : 'Tarik Mapel Ini',
-                    denyButtonText: `Tarik Semua Pelajaran (${info.allStats.mapelCount})`,
-                    cancelButtonText: 'Batal',
-                    confirmButtonColor: '#4f46e5',
-                    denyButtonColor: '#059669',
-                    preConfirm: () => ({
-                        pullSts: !!document.getElementById('swal-chk-sts')?.checked,
-                        pullSas: !!document.getElementById('swal-chk-sas')?.checked,
-                        useRounding: !!document.getElementById('swal-chk-round')?.checked
-                    }),
-                    preDeny: () => ({
-                        pullSts: !!document.getElementById('swal-chk-sts')?.checked,
-                        pullSas: !!document.getElementById('swal-chk-sas')?.checked,
-                        useRounding: !!document.getElementById('swal-chk-round')?.checked
-                    })
-                });
-
-                if (!res.isConfirmed && !res.isDenied) return;
-                const opts = res.value || { pullSts: true, pullSas: true, useRounding: true };
-                if (!opts.pullSts && !opts.pullSas) return;
-
-                const scope = res.isDenied ? 'all' : 'current';
-                const result = window.executeTarikKoreksiNilai({ scope, ...opts });
-                if (result.totalUpdated > 0) {
                     Swal.fire({
                         toast: true,
                         position: 'top-end',
                         icon: 'success',
-                        title: `Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis}`,
+                        title: `Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis} (${result.mapelTouchedCount} mapel)`,
                         showConfirmButton: false,
-                        timer: 2600
+                        timer: 2500
                     });
-                } else {
-                    Swal.fire({ title: 'Tidak Ada Nilai Ditarik', text: 'Belum ada nilai koreksi pada pilihan tersebut.', icon: 'info', confirmButtonText: 'OK' });
                 }
             } else {
-                const result = window.executeTarikKoreksiNilai({ scope: totalCur > 0 ? 'current' : 'all', pullSts: true, pullSas: true, useRounding: true });
-                if (typeof window.showAlert === 'function') {
-                    await window.showAlert(`Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis} dari Koreksi Ujian.`);
+                const msg = `Belum ditemukan nilai di menu Koreksi Ujian untuk ${semLabel} (${result.stsJenis} / ${result.sasJenis}) pada kelas yang dipilih.`;
+                if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'info',
+                        title: msg,
+                        showConfirmButton: false,
+                        timer: 3000
+                    });
+                } else if (typeof window.showAlert === 'function') {
+                    await window.showAlert(msg);
                 }
             }
         };
@@ -21387,7 +21334,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 };
             }
 
-            window.syncKoreksiToNilai(sid, pgStr, esaiStr, maxTotal);
+            // Nilai Koreksi Ujian tidak lagi disinkronkan otomatis ke Nilai Siswa; nilai baru masuk ke Nilai Siswa saat klik "Tarik STS & SAS / Tarik STS 2 & SAT".
             if (logActivity && window.addAktivitas) {
                 window.addAktivitas('tugas', 'Koreksi Ujian', 'Input Nilai (Mode Koreksi)');
             }
@@ -21634,17 +21581,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
             window.koreksiState[prop] = num;
 
-            const entryNilai = db.koreksi_ujian[key].nilai || {};
-            window.getKoreksiFilteredStudents().forEach(s => {
-                const sk = String(s.kelas || '').trim();
-                if (!activeKelas && sk && cfg.by_kelas && cfg.by_kelas[sk]) return;
-                const sid = String(s.id);
-                const n = entryNilai[sid] || entryNilai[s.id];
-                if (n && (n.pg !== '' || n.esai !== '')) {
-                    const sCfg = window.getKoreksiEffectiveConfig(key, s);
-                    window.syncKoreksiToNilai(sid, n.pg, n.esai, sCfg.max_pg + sCfg.max_esai);
-                }
-            });
+            // Konfigurasi max_pg/max_esai hanya memengaruhi skor di Koreksi Ujian; Nilai Siswa hanya diperbarui lewat tombol Tarik.
 
             try { localStorage.setItem('mwk_koreksiState', JSON.stringify(window.koreksiState)); } catch(e){}
             _markKoreksiPendingSnapshot();
