@@ -15230,6 +15230,262 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }, 100);
         };
 
+        window.getKoreksiJenisForSemester = (semester = window.currentSemester) => {
+            if (String(semester) === '2') {
+                return { stsJenis: 'STS 2', sasJenis: 'SAT', smtSuffix: '_smt2', labelShort: 'STS 2 & SAT' };
+            }
+            return { stsJenis: 'STS 1', sasJenis: 'SAS 1', smtSuffix: '', labelShort: 'STS & SAS' };
+        };
+
+        window.getKoreksiScoreForNilai = (jenisUjian, mapelNama, student, useRounding = true) => {
+            if (!db || !db.koreksi_ujian || !jenisUjian || !mapelNama || !student) return null;
+            const jenSafe = String(jenisUjian).replace(/[^a-zA-Z0-9]/g, '_');
+            const mSafe = String(mapelNama).replace(/[^a-zA-Z0-9]/g, '_');
+            const baseKey = jenSafe + '_' + mSafe;
+            const candidates = [baseKey, 'Ganjil_' + baseKey, 'Genap_' + baseKey];
+
+            let foundKey = '';
+            let entry = null;
+            for (let i = 0; i < candidates.length; i++) {
+                const k = candidates[i];
+                const cand = db.koreksi_ujian[k];
+                if (cand && cand.nilai && (cand.nilai[String(student.id)] || cand.nilai[student.id])) {
+                    foundKey = k;
+                    entry = cand;
+                    break;
+                }
+            }
+            if (!entry) return null;
+            const n = entry.nilai[String(student.id)] || entry.nilai[student.id];
+            if (!n) return null;
+
+            const hasPg = n.pg !== '' && n.pg !== undefined && n.pg !== null && String(n.pg).trim() !== '';
+            const hasEsai = n.esai !== '' && n.esai !== undefined && n.esai !== null && String(n.esai).trim() !== '';
+            if (!hasPg && !hasEsai) return null;
+
+            let cfg = { max_pg: 70, max_esai: 30 };
+            if (typeof window.getKoreksiEffectiveConfig === 'function') {
+                cfg = window.getKoreksiEffectiveConfig(foundKey, student);
+            } else if (typeof _getKoreksiCfgFromEntry === 'function') {
+                cfg = _getKoreksiCfgFromEntry(entry, student);
+            }
+            const maxTotal = (Number(cfg.max_pg) || 0) + (Number(cfg.max_esai) || 0);
+            if (maxTotal <= 0) return null;
+
+            const pgVal = parseFloat(n.pg) || 0;
+            const esaiVal = parseFloat(n.esai) || 0;
+            let rawScore = ((pgVal + esaiVal) / maxTotal) * 100;
+            if (rawScore < 0) rawScore = 0;
+            if (rawScore > 100) rawScore = 100;
+
+            return useRounding ? Math.round(rawScore) : parseFloat(rawScore.toFixed(2));
+        };
+
+        window.previewKoreksiUjianForNilai = (opts = {}) => {
+            const semester = opts.semester || window.currentSemester;
+            const kelasFilter = opts.kelas !== undefined ? opts.kelas : (window.currentKelasNilai || 'Semua Kelas');
+            const { stsJenis, sasJenis } = window.getKoreksiJenisForSemester(semester);
+            const allStudents = db.students || [];
+            const students = (kelasFilter && kelasFilter !== 'Semua Kelas')
+                ? allStudents.filter(s => String(s.kelas || '-') === kelasFilter)
+                : allStudents;
+            const mapels = db.mapel || [];
+            const curMapel = mapels.find(m => String(m.id) === String(window.currentMapelNilai)) || mapels[0];
+
+            const countForMapel = (mObj) => {
+                if (!mObj) return { stsCount: 0, sasCount: 0 };
+                let stsCount = 0, sasCount = 0;
+                students.forEach(s => {
+                    if (window.getKoreksiScoreForNilai(stsJenis, mObj.nama, s, true) !== null) stsCount++;
+                    if (window.getKoreksiScoreForNilai(sasJenis, mObj.nama, s, true) !== null) sasCount++;
+                });
+                return { stsCount, sasCount };
+            };
+
+            const currentStats = countForMapel(curMapel);
+            let allStsCount = 0, allSasCount = 0, allMapelsReady = 0;
+            mapels.forEach(m => {
+                const st = countForMapel(m);
+                allStsCount += st.stsCount;
+                allSasCount += st.sasCount;
+                if (st.stsCount > 0 || st.sasCount > 0) allMapelsReady++;
+            });
+
+            return {
+                stsJenis,
+                sasJenis,
+                curMapel,
+                currentStats,
+                allStats: { stsCount: allStsCount, sasCount: allSasCount, mapelCount: allMapelsReady },
+                studentCount: students.length
+            };
+        };
+
+        window.executeTarikKoreksiNilai = (opts = {}) => {
+            const {
+                scope = 'current',
+                pullSts = true,
+                pullSas = true,
+                useRounding = true,
+                semester = window.currentSemester,
+                kelas = window.currentKelasNilai
+            } = opts;
+
+            if (typeof window.flushKoreksiSave === 'function') window.flushKoreksiSave(false);
+            if (!db.nilai || typeof db.nilai !== 'object') db.nilai = {};
+
+            const { stsJenis, sasJenis, smtSuffix } = window.getKoreksiJenisForSemester(semester);
+            const allMapels = db.mapel || [];
+            const curMapel = allMapels.find(m => String(m.id) === String(window.currentMapelNilai)) || allMapels[0];
+            const targetMapels = scope === 'all' ? allMapels : (curMapel ? [curMapel] : []);
+
+            const allStudents = db.students || [];
+            const targetStudents = (kelas && kelas !== 'Semua Kelas')
+                ? allStudents.filter(s => String(s.kelas || '-') === kelas)
+                : allStudents;
+
+            let stsUpdated = 0;
+            let sasUpdated = 0;
+            let mapelTouchedCount = 0;
+
+            targetMapels.forEach(m => {
+                const dataKey = String(semester) === '1' ? String(m.id) : (String(m.id) + smtSuffix);
+                if (!db.nilai[dataKey]) db.nilai[dataKey] = {};
+                let touched = false;
+
+                targetStudents.forEach(s => {
+                    const stsVal = pullSts ? window.getKoreksiScoreForNilai(stsJenis, m.nama, s, useRounding) : null;
+                    const sasVal = pullSas ? window.getKoreksiScoreForNilai(sasJenis, m.nama, s, useRounding) : null;
+
+                    if (stsVal !== null || sasVal !== null) {
+                        if (!db.nilai[dataKey][s.id]) db.nilai[dataKey][s.id] = {};
+                        if (stsVal !== null) {
+                            db.nilai[dataKey][s.id].sts = stsVal;
+                            stsUpdated++;
+                        }
+                        if (sasVal !== null) {
+                            db.nilai[dataKey][s.id].sas = sasVal;
+                            sasUpdated++;
+                        }
+                        touched = true;
+                    }
+                });
+                if (touched) mapelTouchedCount++;
+            });
+
+            const totalUpdated = stsUpdated + sasUpdated;
+            if (totalUpdated > 0) {
+                const desc = `${stsUpdated} ${stsJenis}, ${sasUpdated} ${sasJenis} (${scope === 'all' ? mapelTouchedCount + ' mapel' : (curMapel ? curMapel.nama : '')})`;
+                window.addAktivitas && window.addAktivitas('nilai', 'Tarik Nilai Koreksi Ujian', desc);
+                if (typeof saveDB === 'function') saveDB();
+                navigateTo('nilai');
+            }
+
+            return { stsUpdated, sasUpdated, totalUpdated, mapelTouchedCount, stsJenis, sasJenis };
+        };
+
+        window.tarikNilaiDariKoreksiUjian = async () => {
+            if (!db.mapel || db.mapel.length === 0) {
+                if (typeof window.showAlert === 'function') await window.showAlert('Belum ada Mata Pelajaran!');
+                else alert('Belum ada Mata Pelajaran!');
+                return;
+            }
+            if (typeof window.flushKoreksiSave === 'function') window.flushKoreksiSave(false);
+
+            const info = window.previewKoreksiUjianForNilai();
+            const totalAll = info.allStats.stsCount + info.allStats.sasCount;
+            const totalCur = info.currentStats.stsCount + info.currentStats.sasCount;
+            const semLabel = String(window.currentSemester) === '2' ? 'Semester II (Genap)' : 'Semester I (Ganjil)';
+
+            if (totalAll === 0) {
+                const msg = `Belum ditemukan nilai di menu Koreksi Ujian untuk <b>${semLabel}</b> (<b>${info.stsJenis}</b> / <b>${info.sasJenis}</b>) pada kelas yang dipilih.<br><span class="text-xs text-gray-500">Silakan isi nilai pada menu Koreksi Ujian terlebih dahulu.</span>`;
+                if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                    Swal.fire({ title: 'Data Koreksi Ujian Kosong', html: msg, icon: 'info', confirmButtonText: 'OK', confirmButtonColor: '#4f46e5' });
+                } else if (typeof window.showAlert === 'function') {
+                    await window.showAlert(`Belum ditemukan nilai di Koreksi Ujian untuk ${semLabel} (${info.stsJenis} / ${info.sasJenis}).`);
+                }
+                return;
+            }
+
+            if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                const curName = info.curMapel ? String(info.curMapel.nama).replace(/</g, '&lt;') : 'Mapel Ini';
+                const hasMoreMapels = totalAll > totalCur || (window.isRekapSemuaNilaiMode && info.allStats.mapelCount > 0);
+                const res = await Swal.fire({
+                    title: 'Tarik Nilai dari Koreksi Ujian',
+                    html: `
+                        <div class="text-left text-xs space-y-2.5">
+                            <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900">
+                                <div><b>Target:</b> ${semLabel} &bull; Kelas <b>${window.currentKelasNilai || 'Semua Kelas'}</b></div>
+                                <div class="mt-1">Sumber: <b>${info.stsJenis}</b> &rarr; kolom <b>STS</b> &nbsp;|&nbsp; <b>${info.sasJenis}</b> &rarr; kolom <b>${String(window.currentSemester) === '2' ? 'SAT' : 'SAS'}</b></div>
+                            </div>
+                            <div class="flex flex-wrap gap-3 pt-1">
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="swal-chk-sts" checked class="rounded text-indigo-600"> Tarik ${info.stsJenis}
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="swal-chk-sas" checked class="rounded text-indigo-600"> Tarik ${info.sasJenis}
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="swal-chk-round" checked class="rounded text-emerald-600"> Bulatkan Nilai
+                                </label>
+                            </div>
+                            <div class="p-2 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+                                <div>&bull; <b>${curName}:</b> ${info.currentStats.stsCount} ${info.stsJenis}, ${info.currentStats.sasCount} ${info.sasJenis} siap ditarik.</div>
+                                ${hasMoreMapels ? `<div>&bull; <b>Semua Pelajaran (${info.allStats.mapelCount} mapel):</b> ${info.allStats.stsCount} ${info.stsJenis}, ${info.allStats.sasCount} ${info.sasJenis} siap ditarik.</div>` : ''}
+                            </div>
+                        </div>
+                    `,
+                    icon: 'question',
+                    showCancelButton: true,
+                    showDenyButton: hasMoreMapels,
+                    confirmButtonText: totalCur > 0 ? `Tarik ${curName}` : 'Tarik Mapel Ini',
+                    denyButtonText: `Tarik Semua Pelajaran (${info.allStats.mapelCount})`,
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#4f46e5',
+                    denyButtonColor: '#059669',
+                    preConfirm: () => ({
+                        pullSts: !!document.getElementById('swal-chk-sts')?.checked,
+                        pullSas: !!document.getElementById('swal-chk-sas')?.checked,
+                        useRounding: !!document.getElementById('swal-chk-round')?.checked
+                    }),
+                    preDeny: () => ({
+                        pullSts: !!document.getElementById('swal-chk-sts')?.checked,
+                        pullSas: !!document.getElementById('swal-chk-sas')?.checked,
+                        useRounding: !!document.getElementById('swal-chk-round')?.checked
+                    })
+                });
+
+                if (!res.isConfirmed && !res.isDenied) return;
+                const opts = res.value || { pullSts: true, pullSas: true, useRounding: true };
+                if (!opts.pullSts && !opts.pullSas) return;
+
+                const scope = res.isDenied ? 'all' : 'current';
+                const result = window.executeTarikKoreksiNilai({ scope, ...opts });
+                if (result.totalUpdated > 0) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: `Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis}`,
+                        showConfirmButton: false,
+                        timer: 2600
+                    });
+                } else {
+                    Swal.fire({ title: 'Tidak Ada Nilai Ditarik', text: 'Belum ada nilai koreksi pada pilihan tersebut.', icon: 'info', confirmButtonText: 'OK' });
+                }
+            } else {
+                const result = window.executeTarikKoreksiNilai({ scope: totalCur > 0 ? 'current' : 'all', pullSts: true, pullSas: true, useRounding: true });
+                if (typeof window.showAlert === 'function') {
+                    await window.showAlert(`Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis} dari Koreksi Ujian.`);
+                }
+            }
+        };
+
+        window.bukaMenuRaporDariNilai = () => {
+            if (typeof saveDB === 'function') saveDB();
+            if (typeof window.navigateTo === 'function') window.navigateTo('rapor');
+        };
+
         window.isRekapSemuaNilaiMode = window.isRekapSemuaNilaiMode || false;
         window.rekapSemuaNilaiDetailMode = window.rekapSemuaNilaiDetailMode || 'rinci'; // 'rinci' | 'ringkas'
 
@@ -15827,12 +16083,28 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             </div>
                         </div>
                         <div class="w-full md:w-1/2 bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1"><i class="fas fa-calculator mr-2 text-green-500"></i>Rumus Nilai Rapor</label>
-                                <select onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'rumus', this.value)" class="w-full border border-gray-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50 mb-1 text-sm cursor-pointer">
-                                    <option value="rata_rata" ${p.rumus === 'rata_rata' ? 'selected' : ''}>1. Rata-rata: (LM + STS + ${window.currentSemester === '1' ? 'SAS' : 'SAT'}) / 3</option>
-                                    <option value="pembobotan" ${p.rumus === 'pembobotan' ? 'selected' : ''}>2. Pembobotan Persentase Khusus</option>
-                                </select>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end mb-1">
+                                <div class="sm:col-span-5">
+                                    <label class="block text-xs font-bold text-gray-700 mb-1"><i class="fas fa-calculator mr-1.5 text-green-500"></i>Rumus Nilai Rapor</label>
+                                    <select onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'rumus', this.value)" class="w-full border border-gray-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50 text-sm cursor-pointer">
+                                        <option value="rata_rata" ${p.rumus === 'rata_rata' ? 'selected' : ''}>1. Rata-rata: (LM + STS + ${window.currentSemester === '1' ? 'SAS' : 'SAT'}) / 3</option>
+                                        <option value="pembobotan" ${p.rumus === 'pembobotan' ? 'selected' : ''}>2. Pembobotan Persentase Khusus</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <label class="block text-[11px] font-bold text-indigo-700 mb-1 truncate" title="Tarik nilai dari Koreksi Ujian ke STS & ${String(window.currentSemester) === '2' ? 'SAT' : 'SAS'}"><i class="fas fa-cloud-download-alt mr-1 text-indigo-500"></i>Koreksi Ujian</label>
+                                    <button type="button" id="btn-tarik-koreksi-nilai" onclick="window.tarikNilaiDariKoreksiUjian()" class="w-full px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-300 hover:bg-indigo-100 font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer" title="${String(window.currentSemester) === '2' ? 'Tarik STS 2 & SAT dari Koreksi Ujian' : 'Tarik STS 1 & SAS 1 dari Koreksi Ujian'}">
+                                        <i class="fas fa-download"></i>
+                                        <span>${String(window.currentSemester) === '2' ? 'Tarik STS 2 & SAT' : 'Tarik STS & SAS'}</span>
+                                    </button>
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[11px] font-bold text-emerald-700 mb-1 truncate" title="Buka Menu Rapor"><i class="fas fa-file-signature mr-1 text-emerald-600"></i>Rapor</label>
+                                    <button type="button" id="btn-nilai-ke-rapor" onclick="window.bukaMenuRaporDariNilai()" class="w-full px-2 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer" title="Menuju halaman Rapor">
+                                        <span>Ke Rapor</span>
+                                        <i class="fas fa-arrow-right text-[10px]"></i>
+                                    </button>
+                                </div>
                             </div>
                             
                             ${p.rumus === 'pembobotan' ? `
