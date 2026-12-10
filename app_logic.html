@@ -4184,45 +4184,94 @@ ${formatInstruction}`;
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
 
-        window.parseSiswaTanggalLahir = (raw) => {
-            if (raw === undefined || raw === null) return '';
+        window.detectSiswaDateBatchOrder = (rawList) => {
+            let mdyVotes = 0;
+            let dmyVotes = 0;
+            (rawList || []).forEach(raw => {
+                if (typeof raw !== 'string') return;
+                const s = raw.trim();
+                const m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/);
+                if (!m) return;
+                const p1 = parseInt(m[1], 10);
+                const p2 = parseInt(m[2], 10);
+                if (p1 >= 1 && p1 <= 12 && p2 > 12 && p2 <= 31) mdyVotes++;
+                else if (p1 > 12 && p1 <= 31 && p2 >= 1 && p2 <= 12) dmyVotes++;
+            });
+            if (mdyVotes > 0 && dmyVotes === 0) return { preferOrder: 'MDY', mode: 'MDY', mdyVotes, dmyVotes };
+            if (mdyVotes > 0 && dmyVotes > 0) return { preferOrder: mdyVotes > dmyVotes ? 'MDY' : 'DMY', mode: 'MIXED', mdyVotes, dmyVotes };
+            return { preferOrder: 'DMY', mode: dmyVotes > 0 ? 'DMY' : 'AMBIGUOUS', mdyVotes, dmyVotes };
+        };
+
+        window.parseSiswaTanggalLahirDetailed = (raw, preferOrder = 'DMY') => {
+            if (raw === undefined || raw === null) return { iso: '', detectedFormat: '' };
+            if (raw instanceof Date && !isNaN(raw)) {
+                const y = raw.getFullYear();
+                const m = String(raw.getMonth() + 1).padStart(2, '0');
+                const d = String(raw.getDate()).padStart(2, '0');
+                return { iso: `${y}-${m}-${d}`, detectedFormat: 'DATE_OBJ' };
+            }
             if (typeof raw === 'number' && !isNaN(raw)) {
                 if (raw > 1000 && raw < 100000) {
                     const dateObj = new Date(Math.round((raw - 25569) * 86400 * 1000));
-                    if (!isNaN(dateObj)) return dateObj.toISOString().split('T')[0];
+                    if (!isNaN(dateObj)) return { iso: dateObj.toISOString().split('T')[0], detectedFormat: 'SERIAL' };
                 }
-                return '';
+                return { iso: '', detectedFormat: '' };
             }
             const str = String(raw).trim();
-            if (!str) return '';
+            if (!str) return { iso: '', detectedFormat: '' };
 
             // Excel numeric serial pasted as plain number string
             if (/^\d{4,6}$/.test(str)) {
                 const serial = parseInt(str, 10);
                 if (serial > 1000 && serial < 100000) {
                     const dateObj = new Date(Math.round((serial - 25569) * 86400 * 1000));
-                    if (!isNaN(dateObj)) return dateObj.toISOString().split('T')[0];
+                    if (!isNaN(dateObj)) return { iso: dateObj.toISOString().split('T')[0], detectedFormat: 'SERIAL' };
                 }
             }
 
             const pad2 = (n) => String(n).padStart(2, '0');
+            const normYear = (yNum) => (yNum < 100 ? (yNum <= 35 ? 2000 + yNum : 1900 + yNum) : yNum);
             const makeValidISO = (y, m, d) => {
-                if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return '';
-                const dt = new Date(y, m - 1, d);
-                if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
-                return `${y}-${pad2(m)}-${pad2(d)}`;
+                const yr = normYear(y);
+                if (yr < 1900 || yr > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return '';
+                const dt = new Date(yr, m - 1, d);
+                if (dt.getFullYear() !== yr || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+                return `${yr}-${pad2(m)}-${pad2(d)}`;
             };
 
             let m;
-            // YYYY-MM-DD or YYYY/MM/DD
-            if ((m = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/))) {
-                return makeValidISO(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+            // YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD
+            if ((m = str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/))) {
+                const iso = makeValidISO(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+                return { iso, detectedFormat: iso ? 'YMD' : '' };
             }
-            // DD-MM-YYYY or DD/MM/YYYY
-            if ((m = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/))) {
-                return makeValidISO(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+            // Deteksi pintar DD-MM-YYYY / MM-DD-YYYY (atau slash/titik & 2-digit tahun)
+            if ((m = str.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/))) {
+                const p1 = parseInt(m[1], 10);
+                const p2 = parseInt(m[2], 10);
+                const yVal = parseInt(m[3], 10);
+
+                // Jika angka ke-2 > 12, pasti MM-DD-YYYY (Bulan-Hari-Tahun)
+                if (p1 >= 1 && p1 <= 12 && p2 > 12 && p2 <= 31) {
+                    const iso = makeValidISO(yVal, p1, p2);
+                    return { iso, detectedFormat: iso ? 'MDY' : '' };
+                }
+                // Jika angka ke-1 > 12, pasti DD-MM-YYYY (Hari-Bulan-Tahun)
+                if (p1 > 12 && p1 <= 31 && p2 >= 1 && p2 <= 12) {
+                    const iso = makeValidISO(yVal, p2, p1);
+                    return { iso, detectedFormat: iso ? 'DMY' : '' };
+                }
+                // Jika kedua angka <= 12, ikuti preferensi batch (MDY jika terdeteksi di kolom Excel, default DMY)
+                if (preferOrder === 'MDY') {
+                    const isoMdy = makeValidISO(yVal, p1, p2);
+                    if (isoMdy) return { iso: isoMdy, detectedFormat: 'MDY' };
+                }
+                const isoDmy = makeValidISO(yVal, p2, p1);
+                if (isoDmy) return { iso: isoDmy, detectedFormat: 'DMY' };
+                const isoFallback = makeValidISO(yVal, p1, p2);
+                return { iso: isoFallback, detectedFormat: isoFallback ? 'MDY' : '' };
             }
-            // Indonesian & English month text: "20 Mei 2015", "05-Agu-2016", "12 Agustus 2014"
+            // Nama bulan Indonesia & Inggris: "20 Mei 2015", "05-Agu-2016", "May 20, 2015"
             const monthMap = {
                 jan: 1, januari: 1, january: 1,
                 feb: 2, februari: 2, february: 2,
@@ -4237,11 +4286,25 @@ ${formatInstruction}`;
                 nov: 11, november: 11,
                 des: 12, desember: 12, dec: 12, december: 12
             };
-            if ((m = str.match(/^(\d{1,2})[\s\-\/\.]+([A-Za-z]+)[\s\-\/\.,]+(\d{4})$/))) {
+            if ((m = str.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]+)[\s\-\/.,]+(\d{2}|\d{4})$/))) {
                 const mon = monthMap[m[2].toLowerCase()];
-                if (mon) return makeValidISO(parseInt(m[3], 10), mon, parseInt(m[1], 10));
+                if (mon) {
+                    const iso = makeValidISO(parseInt(m[3], 10), mon, parseInt(m[1], 10));
+                    return { iso, detectedFormat: iso ? 'TEXT' : '' };
+                }
             }
-            return '';
+            if ((m = str.match(/^([A-Za-z]+)[\s\-\/.]+(\d{1,2})[\s\-\/.,]+(\d{2}|\d{4})$/))) {
+                const mon = monthMap[m[1].toLowerCase()];
+                if (mon) {
+                    const iso = makeValidISO(parseInt(m[3], 10), mon, parseInt(m[2], 10));
+                    return { iso, detectedFormat: iso ? 'TEXT' : '' };
+                }
+            }
+            return { iso: '', detectedFormat: '' };
+        };
+
+        window.parseSiswaTanggalLahir = (raw, preferOrder = 'DMY') => {
+            return window.parseSiswaTanggalLahirDetailed(raw, preferOrder).iso;
         };
 
         window.formatSiswaTglDisplay = (val) => {
@@ -4286,7 +4349,7 @@ ${formatInstruction}`;
             };
         };
 
-        window.normalizeSiswaFieldValue = (field, rawVal) => {
+        window.normalizeSiswaFieldValue = (field, rawVal, opts = {}) => {
             let val = rawVal === undefined || rawVal === null ? '' : String(rawVal).replace(/\r?\n/g, ' ').trim();
             if (field === 'gender') {
                 const u = val.toUpperCase();
@@ -4299,7 +4362,7 @@ ${formatInstruction}`;
                 return val;
             }
             if (field === 'tanggal_lahir') {
-                const iso = window.parseSiswaTanggalLahir(val);
+                const iso = window.parseSiswaTanggalLahir(val, opts.preferDateOrder || 'DMY');
                 return iso || val;
             }
             return val;
@@ -4503,48 +4566,99 @@ ${formatInstruction}`;
                 const importedData = XLSX.utils.sheet_to_json(firstSheet);
                 if(importedData && importedData.length > 0) {
                     const todayStr = new Date().toLocaleDateString('en-CA');
+                    if(!db.attendance) db.attendance = {};
                     if(!db.attendance[todayStr]) db.attendance[todayStr] = {};
-                    
+
+                    const pickRowVal = (row, keys) => {
+                        for (let k of keys) {
+                            if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
+                        }
+                        const normMap = {};
+                        Object.keys(row).forEach(rk => { normMap[rk.toLowerCase().trim()] = row[rk]; });
+                        for (let k of keys) {
+                            const v = normMap[k.toLowerCase().trim()];
+                            if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+                        }
+                        return '';
+                    };
+
+                    const rawDates = importedData.map(row => pickRowVal(row, ['tanggal_lahir', 'Tanggal Lahir', 'Tgl Lahir', 'TTL']));
+                    const batchDateInfo = window.detectSiswaDateBatchOrder(rawDates);
+
+                    let importedCount = 0;
+                    let mdyDetectedCount = 0;
+                    let invalidDateCount = 0;
+
                     importedData.forEach(row => {
-                        if(row.name || row.Nama || row.NAMA) {
+                        const namaVal = String(pickRowVal(row, ['name', 'Nama', 'Nama Lengkap', 'Nama Siswa'])).trim();
+                        if(namaVal) {
                             const newId = Date.now() + Math.random();
-                            let hpRaw = String(row.hp || row.HP || row['No HP'] || '').trim();
-                            if(hpRaw.startsWith('8') && hpRaw.length >= 8) hpRaw = '0' + hpRaw;
-                            
-                            let tglLahir = row.tanggal_lahir || row['Tanggal Lahir'] || '';
-                            if (typeof tglLahir === 'number') {
-                                const dateObj = new Date(Math.round((tglLahir - 25569) * 86400 * 1000));
-                                tglLahir = dateObj.toISOString().split('T')[0];
-                            } else if (typeof tglLahir === 'string') {
-                                if (tglLahir.includes('-')) {
-                                    const p = tglLahir.split('-');
-                                    if (p.length === 3 && p[2].length === 4) tglLahir = `${p[2]}-${p[1]}-${p[0]}`;
-                                } else if (tglLahir.includes('/')) {
-                                    const p = tglLahir.split('/');
-                                    if (p.length === 3 && p[2].length === 4) tglLahir = `${p[2]}-${p[1]}-${p[0]}`;
-                                }
+                            const rawTgl = pickRowVal(row, ['tanggal_lahir', 'Tanggal Lahir', 'Tgl Lahir', 'TTL']);
+                            const parsedTgl = window.parseSiswaTanggalLahirDetailed(rawTgl, batchDateInfo.preferOrder);
+                            let tglLahir = parsedTgl.iso;
+
+                            if (parsedTgl.detectedFormat === 'MDY') {
+                                mdyDetectedCount++;
+                            } else if (!tglLahir && rawTgl !== undefined && rawTgl !== null && String(rawTgl).trim() !== '') {
+                                invalidDateCount++;
+                                tglLahir = String(rawTgl).trim();
                             }
-                            
+
                             db.students.push({
                                 id: newId,
-                                nis: row.nis || row.NIS || '',
-                                nisn: row.nisn || row.NISN || '',
-                                name: row.name || row.Nama || row.NAMA || '',
-                                gender: row.gender || row['L/P'] || row.Gender || 'L',
-                                tempat_lahir: row.tempat_lahir || row['Tempat Lahir'] || '',
+                                nis: String(pickRowVal(row, ['nis', 'NIS']) || '').trim(),
+                                nisn: String(pickRowVal(row, ['nisn', 'NISN']) || '').trim(),
+                                name: namaVal,
+                                gender: window.normalizeSiswaFieldValue('gender', pickRowVal(row, ['gender', 'L/P', 'Gender', 'Jenis Kelamin']) || 'L') || 'L',
+                                tempat_lahir: String(pickRowVal(row, ['tempat_lahir', 'Tempat Lahir']) || '').trim(),
                                 tanggal_lahir: tglLahir,
-                                kelas: row.kelas || row.Kelas || '',
-                                agama: row.agama || row.Agama || '',
-                                hp: hpRaw,
-                                ayah: row.ayah || row.Ayah || '',
-                                ibu: row.ibu || row.Ibu || '',
-                                alamat: row.alamat || row.Alamat || ''
+                                kelas: String(pickRowVal(row, ['kelas', 'Kelas']) || '').trim(),
+                                agama: String(pickRowVal(row, ['agama', 'Agama']) || '').trim(),
+                                hp: window.normalizeSiswaFieldValue('hp', pickRowVal(row, ['hp', 'HP', 'No HP', 'No. HP'])),
+                                ayah: String(pickRowVal(row, ['ayah', 'Ayah', 'Nama Ayah']) || '').trim(),
+                                ibu: String(pickRowVal(row, ['ibu', 'Ibu', 'Nama Ibu']) || '').trim(),
+                                alamat: String(pickRowVal(row, ['alamat', 'Alamat']) || '').trim()
                             });
+                            db.attendance[todayStr][newId] = 'Hadir';
+                            importedCount++;
                         }
                     });
-                    saveDB();
-                    navigateTo('siswa');
+
+                    if (importedCount > 0) {
+                        window.addAktivitas && window.addAktivitas('siswa', 'Import Excel Data Siswa', `${importedCount} siswa diimpor`);
+                        saveDB();
+                        navigateTo('siswa');
+
+                        const infoHtml = `
+                            <div class="text-left text-sm space-y-2.5">
+                                <p class="text-gray-700"><b class="text-emerald-700">${importedCount} siswa</b> berhasil diimpor dan langsung ditampilkan di tabel.</p>
+                                <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs leading-relaxed">
+                                    <div class="font-bold mb-1"><i class="fas fa-calendar-check mr-1"></i> Informasi Format Tanggal Lahir:</div>
+                                    <ul class="list-disc pl-4 space-y-1">
+                                        <li>Pastikan format tanggal pada file Excel menggunakan <b>DD-MM-YYYY</b> (<b>Hari-Bulan-Tahun</b>, contoh: <code>20-05-2015</code>).</li>
+                                        <li>Walaupun ada file yang menggunakan format <b>MM-DD-YYYY</b> (Bulan-Hari-Tahun, contoh: <code>05-20-2015</code>), <b>Deteksi Pintar</b> tetap bisa membaca dan menyesuaikannya otomatis agar umur akurat.</li>
+                                    </ul>
+                                </div>
+                                ${mdyDetectedCount > 0 ? `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs"><i class="fas fa-magic mr-1"></i> Deteksi Pintar: <b>${mdyDetectedCount} data</b> tanggal berformat <b>MM-DD-YYYY</b> otomatis dikonversi ke format standar.</div>` : ''}
+                                ${invalidDateCount > 0 ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs"><i class="fas fa-exclamation-triangle mr-1"></i> Terdapat <b>${invalidDateCount} data</b> tanggal lahir yang formatnya perlu dicek ulang pada kolom <b>Tanggal Lahir (F)</b>.</div>` : ''}
+                            </div>
+                        `;
+                        if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                            Swal.fire({
+                                title: 'Import Data Siswa Berhasil!',
+                                html: infoHtml,
+                                icon: 'success',
+                                confirmButtonText: 'Mengerti',
+                                confirmButtonColor: '#1d6f42'
+                            });
+                        } else if (typeof window.showAlert === 'function') {
+                            window.showAlert(`${importedCount} siswa berhasil diimpor! Pastikan format tanggal menggunakan DD-MM-YYYY (Hari-Bulan-Tahun); format MM-DD-YYYY juga otomatis terdeteksi.`);
+                        }
+                    } else if (typeof window.showAlert === 'function') {
+                        window.showAlert('Tidak ada baris siswa valid (kolom Nama kosong).');
+                    }
                 }
+                if (e && e.target) e.target.value = '';
             };
             reader.readAsArrayBuffer(file);
         };
@@ -4861,7 +4975,7 @@ ${formatInstruction}`;
             const student = window.promoteSiswaDraftRowIfNeeded(tr);
             if (!student) return;
 
-            const normalized = window.normalizeSiswaFieldValue(field, rawVal);
+            const normalized = window.normalizeSiswaFieldValue(field, rawVal, opts);
             student[field] = normalized;
 
             if (field === 'tanggal_lahir') {
@@ -5088,6 +5202,10 @@ ${formatInstruction}`;
             window.reIndexSiswaGridRows();
 
             const maxColIdx = window.SISWA_GRID_COLUMNS.length - 1;
+            const tglRelIdx = 5 - startC;
+            const pastedRawDates = (tglRelIdx >= 0) ? pasteRows.map(rd => rd[tglRelIdx]).filter(v => v !== undefined && String(v).trim() !== '') : [];
+            const batchDateInfo = window.detectSiswaDateBatchOrder(pastedRawDates);
+
             const pastedCells = [];
             pasteRows.forEach((rowData, i) => {
                 const r = startR + i;
@@ -5097,7 +5215,7 @@ ${formatInstruction}`;
                     const cell = table.querySelector(`.grid-input[data-row="${r}"][data-col="${c}"]`);
                     if (cell) {
                         cell.value = val;
-                        window.onSiswaGridCellCommit(cell, { skipSave: true, skipMetaSync: true });
+                        window.onSiswaGridCellCommit(cell, { skipSave: true, skipMetaSync: true, preferDateOrder: batchDateInfo.preferOrder });
                         pastedCells.push(cell);
                     }
                 });
@@ -5227,7 +5345,7 @@ ${formatInstruction}`;
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto overflow-y-auto max-h-[70vh] custom-scrollbar relative">
+                    <div class="overflow-x-auto custom-scrollbar relative">
                         <table id="table-siswa-data" class="w-full text-left border-collapse whitespace-nowrap select-none" onpaste="window.handlePasteGridData(event)">
                             <thead class="sticky top-0 z-30 shadow-sm">
                                 <tr class="text-[10px]">
