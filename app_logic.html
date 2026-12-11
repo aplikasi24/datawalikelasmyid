@@ -15392,38 +15392,95 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
             if (typeof window.flushKoreksiSave === 'function') window.flushKoreksiSave(false);
 
+            const info = window.previewKoreksiUjianForNilai();
+            const totalAll = info.allStats.stsCount + info.allStats.sasCount;
+            const totalCur = info.currentStats.stsCount + info.currentStats.sasCount;
             const semLabel = String(window.currentSemester) === '2' ? 'Semester II (Genap)' : 'Semester I (Ganjil)';
-            const result = window.executeTarikKoreksiNilai({
-                scope: 'all',
-                pullSts: true,
-                pullSas: true,
-                useRounding: true
-            });
 
-            if (result.totalUpdated > 0) {
+            if (totalAll === 0) {
+                const msg = `Belum ditemukan nilai di menu Koreksi Ujian untuk <b>${semLabel}</b> (<b>${info.stsJenis}</b> / <b>${info.sasJenis}</b>) pada kelas yang dipilih.<br><span class="text-xs text-gray-500">Silakan isi nilai pada menu Koreksi Ujian terlebih dahulu.</span>`;
                 if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                    Swal.fire({ title: 'Data Koreksi Ujian Kosong', html: msg, icon: 'info', confirmButtonText: 'OK', confirmButtonColor: '#4f46e5' });
+                } else if (typeof window.showAlert === 'function') {
+                    await window.showAlert(`Belum ditemukan nilai di Koreksi Ujian untuk ${semLabel} (${info.stsJenis} / ${info.sasJenis}).`);
+                }
+                return;
+            }
+
+            if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                const curName = info.curMapel ? String(info.curMapel.nama).replace(/</g, '&lt;') : 'Mapel Ini';
+                const hasMoreMapels = totalAll > totalCur || (window.isRekapSemuaNilaiMode && info.allStats.mapelCount > 0);
+                const res = await Swal.fire({
+                    title: 'Tarik Nilai dari Koreksi Ujian',
+                    html: `
+                        <div class="text-left text-xs space-y-2.5">
+                            <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900">
+                                <div><b>Target:</b> ${semLabel} &bull; Kelas <b>${window.currentKelasNilai || 'Semua Kelas'}</b></div>
+                                <div class="mt-1">Sumber: <b>${info.stsJenis}</b> &rarr; kolom <b>STS</b> &nbsp;|&nbsp; <b>${info.sasJenis}</b> &rarr; kolom <b>${String(window.currentSemester) === '2' ? 'SAT' : 'SAS'}</b></div>
+                            </div>
+                            <div class="flex flex-wrap gap-3 pt-1">
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="swal-chk-sts" checked class="rounded text-indigo-600"> Tarik ${info.stsJenis}
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="swal-chk-sas" checked class="rounded text-indigo-600"> Tarik ${info.sasJenis}
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="swal-chk-round" checked class="rounded text-emerald-600"> Bulatkan Nilai
+                                </label>
+                            </div>
+                            <div class="p-2 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+                                <div>&bull; <b>${curName}:</b> ${info.currentStats.stsCount} ${info.stsJenis}, ${info.currentStats.sasCount} ${info.sasJenis} siap ditarik.</div>
+                                ${hasMoreMapels ? `<div>&bull; <b>Semua Pelajaran (${info.allStats.mapelCount} mapel):</b> ${info.allStats.stsCount} ${info.stsJenis}, ${info.allStats.sasCount} ${info.sasJenis} siap ditarik.</div>` : ''}
+                            </div>
+                        </div>
+                    `,
+                    icon: 'question',
+                    showCancelButton: true,
+                    showDenyButton: hasMoreMapels,
+                    confirmButtonText: totalCur > 0 ? `Tarik ${curName}` : 'Tarik Mapel Ini',
+                    denyButtonText: `Tarik Semua Pelajaran (${info.allStats.mapelCount})`,
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#4f46e5',
+                    denyButtonColor: '#059669',
+                    preConfirm: () => ({
+                        pullSts: !!document.getElementById('swal-chk-sts')?.checked,
+                        pullSas: !!document.getElementById('swal-chk-sas')?.checked,
+                        useRounding: !!document.getElementById('swal-chk-round')?.checked
+                    }),
+                    preDeny: () => ({
+                        pullSts: !!document.getElementById('swal-chk-sts')?.checked,
+                        pullSas: !!document.getElementById('swal-chk-sas')?.checked,
+                        useRounding: !!document.getElementById('swal-chk-round')?.checked
+                    })
+                });
+
+                if (!res.isConfirmed && !res.isDenied) return;
+                const opts = res.value || { pullSts: true, pullSas: true, useRounding: true };
+                if (!opts.pullSts && !opts.pullSas) return;
+
+                const scope = res.isDenied ? 'all' : 'current';
+                const result = window.executeTarikKoreksiNilai({ scope, ...opts });
+                if (result.totalUpdated > 0) {
                     Swal.fire({
                         toast: true,
                         position: 'top-end',
                         icon: 'success',
-                        title: `Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis} (${result.mapelTouchedCount} mapel)`,
+                        title: `Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis}`,
                         showConfirmButton: false,
-                        timer: 2500
+                        timer: 2600
                     });
+                } else {
+                    Swal.fire({ title: 'Tidak Ada Nilai Ditarik', text: 'Belum ada nilai koreksi pada pilihan tersebut.', icon: 'info', confirmButtonText: 'OK' });
                 }
             } else {
-                const msg = `Belum ditemukan nilai di menu Koreksi Ujian untuk ${semLabel} (${result.stsJenis} / ${result.sasJenis}) pada kelas yang dipilih.`;
-                if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'info',
-                        title: msg,
-                        showConfirmButton: false,
-                        timer: 3000
-                    });
-                } else if (typeof window.showAlert === 'function') {
-                    await window.showAlert(msg);
+                const confirmed = typeof window.showConfirm === 'function'
+                    ? await window.showConfirm(`Tarik nilai Koreksi Ujian (${info.stsJenis} & ${info.sasJenis}) ke Nilai Siswa untuk ${semLabel}?`)
+                    : true;
+                if (!confirmed) return;
+                const result = window.executeTarikKoreksiNilai({ scope: totalCur > 0 ? 'current' : 'all', pullSts: true, pullSas: true, useRounding: true });
+                if (typeof window.showAlert === 'function') {
+                    await window.showAlert(`Berhasil tarik ${result.stsUpdated} ${result.stsJenis} & ${result.sasUpdated} ${result.sasJenis} dari Koreksi Ujian.`);
                 }
             }
         };
@@ -16246,8 +16303,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     <div class="flex flex-col lg:flex-row flex-wrap justify-between items-start lg:items-center mb-5 gap-4">
                         <h2 class="text-lg font-bold text-slate-800 shrink-0 w-full lg:w-auto"><i class="fas fa-users mr-2 text-indigo-500"></i>Daftar Siswa & Pembayaran Kelas</h2>
                         
-                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto mt-2 lg:mt-0">
-                            <div class="relative w-full sm:w-48 shrink-0">
+                        <div class="flex flex-wrap xl:flex-nowrap items-center gap-2 w-full lg:w-auto mt-2 lg:mt-0">
+                            <div class="relative w-full sm:w-44 shrink-0">
                                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                                 <input id="search-pk" type="text" placeholder="Cari siswa..." value="${window.searchPembayaranSiswa}" oninput="window.searchPembayaranSiswa = this.value; window.navigateTo('pembayaran_kelas'); let el = document.getElementById('search-pk'); if(el) { el.focus(); el.setSelectionRange(this.value.length, this.value.length); }" class="border border-slate-300 rounded-lg pl-7 pr-7 py-1.5 text-sm outline-none focus:border-indigo-500 w-full shadow-sm">
                                 ${window.searchPembayaranSiswa ? `<button onclick="window.searchPembayaranSiswa = ''; window.navigateTo('pembayaran_kelas');" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition"><i class="fas fa-times text-xs"></i></button>` : ''}
@@ -16257,8 +16314,11 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 <option value="Lunas" ${window.filterStatusPembayaran === 'Lunas' ? 'selected' : ''}>Lunas</option>
                                 <option value="Belum Lunas" ${window.filterStatusPembayaran === 'Belum Lunas' ? 'selected' : ''}>Belum Lunas</option>
                             </select>
-                            <button onclick="window.bukaModalKelolaItemPK()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
+                            <button type="button" onclick="window.bukaModalKelolaItemPK()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0">
                                 <i class="fas fa-cog mr-1.5"></i>Kelola Item Tagihan
+                            </button>
+                            <button type="button" id="btn-history-transaksi-pk" onclick="window.bukaModalHistoryPK()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0 flex items-center justify-center gap-1.5">
+                                <i class="fas fa-history"></i><span>History Transaksi</span>
                             </button>
                         </div>
                     </div>
@@ -19888,9 +19948,12 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     if(!isNaN(valBaru) && valBaru > 0) {
                         if(!pk.riwayat_bayar[studentId][item.id]) pk.riwayat_bayar[studentId][item.id] = [];
                         let tglBaru = tglEl ? tglEl.value : new Date().toLocaleDateString('en-CA');
+                        window._pkTxSeq = (window._pkTxSeq || Date.now()) + 1;
                         pk.riwayat_bayar[studentId][item.id].push({
                             tgl: tglBaru,
-                            nominal: valBaru
+                            nominal: valBaru,
+                            created_at: Date.now(),
+                            seq: window._pkTxSeq
                         });
                         
                         let totalSebelumnya = pk.transaksi[studentId][item.id] ? parseInt(pk.transaksi[studentId][item.id]) : 0;
@@ -19903,6 +19966,212 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             saveDB();
             document.getElementById('modal-bayar-pk').remove();
             navigateTo('pembayaran_kelas');
+        };
+
+        window.getHistoryTransaksiPK = (limit = 50) => {
+            if (!db || !db.pembayaran_kelas) return [];
+            const pk = db.pembayaran_kelas;
+            const itemsMap = {};
+            (pk.items || []).forEach(it => { itemsMap[String(it.id)] = it; });
+            const studentsMap = {};
+            (db.students || []).forEach(st => { studentsMap[String(st.id)] = st; });
+
+            const parseDateMs = (tglStr) => {
+                if (!tglStr || typeof tglStr !== 'string') return 0;
+                let m = tglStr.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime();
+                m = tglStr.trim().match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+                if (m) return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime();
+                const parsed = new Date(tglStr).getTime();
+                return isNaN(parsed) ? 0 : parsed;
+            };
+
+            const list = [];
+            const rb = pk.riwayat_bayar || {};
+            const coveredPairs = new Set();
+
+            Object.keys(rb).forEach(sid => {
+                const student = studentsMap[String(sid)];
+                const itemMap = rb[sid] || {};
+                Object.keys(itemMap).forEach(itemId => {
+                    const entries = Array.isArray(itemMap[itemId]) ? itemMap[itemId] : [];
+                    if (entries.length > 0) coveredPairs.add(sid + '::' + itemId);
+                    const itemObj = itemsMap[String(itemId)];
+                    entries.forEach((entry, rIdx) => {
+                        const nominal = parseInt(entry && entry.nominal, 10) || 0;
+                        if (nominal <= 0) return;
+                        const tglRaw = entry.tgl || '';
+                        const dateMs = parseDateMs(tglRaw);
+                        const createdAt = Number(entry.created_at) || 0;
+                        const seqNum = Number(entry.seq) || 0;
+                        list.push({
+                            studentId: sid,
+                            studentName: student ? student.name : 'Siswa Dihapus',
+                            studentKelas: student ? (student.kelas || '-') : '-',
+                            itemId: String(itemId),
+                            itemName: itemObj ? itemObj.name : 'Tagihan Dihapus',
+                            tgl: tglRaw,
+                            nominal,
+                            createdAt,
+                            seqNum,
+                            rIdx,
+                            dateMs
+                        });
+                    });
+                });
+            });
+
+            // Fallback data transaksi lama jika belum masuk ke riwayat_bayar
+            const tx = pk.transaksi || {};
+            Object.keys(tx).forEach(sid => {
+                const student = studentsMap[String(sid)];
+                const itemMap = tx[sid] || {};
+                Object.keys(itemMap).forEach(itemId => {
+                    if (coveredPairs.has(sid + '::' + itemId)) return;
+                    const nominal = parseInt(itemMap[itemId], 10) || 0;
+                    if (nominal <= 0) return;
+                    const itemObj = itemsMap[String(itemId)];
+                    const oldTgl = (pk.tanggal_bayar && pk.tanggal_bayar[sid] && pk.tanggal_bayar[sid][itemId]) ? pk.tanggal_bayar[sid][itemId] : '';
+                    list.push({
+                        studentId: sid,
+                        studentName: student ? student.name : 'Siswa Dihapus',
+                        studentKelas: student ? (student.kelas || '-') : '-',
+                        itemId: String(itemId),
+                        itemName: itemObj ? itemObj.name : 'Tagihan Dihapus',
+                        tgl: oldTgl || '-',
+                        nominal,
+                        createdAt: 0,
+                        seqNum: 0,
+                        rIdx: 0,
+                        dateMs: parseDateMs(oldTgl)
+                    });
+                });
+            });
+
+            // Urutkan: transaksi terbaru di atas (index 0), paling awal di bawah
+            list.sort((a, b) => {
+                if (b.dateMs !== a.dateMs) return b.dateMs - a.dateMs;
+                if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
+                if (b.seqNum !== a.seqNum) return b.seqNum - a.seqNum;
+                return b.rIdx - a.rIdx;
+            });
+
+            return list.slice(0, limit);
+        };
+
+        window.filterHistoryTransaksiPK = () => {
+            const q = (document.getElementById('search-history-pk')?.value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#modal-history-pk .history-pk-row');
+            let vis = 0;
+            rows.forEach(tr => {
+                const hay = tr.getAttribute('data-search') || '';
+                const show = !q || hay.includes(q);
+                tr.style.display = show ? '' : 'none';
+                if (show) vis++;
+            });
+            const cntEl = document.getElementById('history-pk-visible-count');
+            if (cntEl) cntEl.textContent = vis + ' Transaksi';
+        };
+
+        window.bukaModalHistoryPK = () => {
+            const historyList = window.getHistoryTransaksiPK(50);
+            const esc = (v) => String(v === undefined || v === null ? '' : v)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            const formatTgl = (tglStr) => {
+                if (!tglStr || tglStr === '-') return '-';
+                if (tglStr.includes('-')) {
+                    const p = tglStr.split('-');
+                    if (p.length === 3 && p[0].length === 4) return `${p[2]}-${p[1]}-${p[0]}`;
+                }
+                return tglStr;
+            };
+
+            const totalNominalShown = historyList.reduce((sum, x) => sum + (x.nominal || 0), 0);
+
+            const rowsHtml = historyList.length === 0
+                ? '<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm"><i class="fas fa-receipt text-3xl text-slate-300 block mb-2"></i>Belum ada transaksi pembayaran tercatat.</td></tr>'
+                : historyList.map((tx, idx) => {
+                    const jamStr = tx.createdAt ? new Date(tx.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const searchMeta = esc((tx.studentName + ' ' + tx.itemName + ' ' + tx.tgl + ' ' + tx.studentKelas).toLowerCase());
+                    return `
+                        <tr class="border-b border-slate-100 hover:bg-indigo-50/40 transition history-pk-row" data-search="${searchMeta}">
+                            <td class="py-2.5 px-3 text-center text-xs font-mono font-bold text-slate-500">${idx + 1}</td>
+                            <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">
+                                <div class="font-semibold">${esc(formatTgl(tx.tgl))}</div>
+                                ${jamStr ? `<div class="text-[10px] text-slate-400">Pukul ${esc(jamStr)}</div>` : ''}
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <div class="text-sm font-bold text-slate-800">${esc(tx.studentName)}</div>
+                                <div class="text-[10px] text-slate-400">Kelas ${esc(tx.studentKelas)}</div>
+                            </td>
+                            <td class="py-2.5 px-3 text-xs font-semibold text-indigo-700">${esc(tx.itemName)}</td>
+                            <td class="py-2.5 px-3 text-right text-sm font-extrabold text-emerald-600 whitespace-nowrap">Rp ${tx.nominal.toLocaleString('id-ID')}</td>
+                            <td class="py-2.5 px-3 text-center">
+                                <button type="button" onclick="document.getElementById('modal-history-pk')?.remove(); window.bukaModalViewPK('${esc(tx.studentId)}');" class="bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white px-2.5 py-1 rounded-lg text-xs font-bold transition" title="Lihat Rincian Siswa">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+            const modalHtml = `
+            <div id="modal-history-pk" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[88vh]">
+                    <div class="p-5 border-b border-slate-100 flex flex-wrap justify-between items-center bg-slate-50 shrink-0 gap-2">
+                        <div>
+                            <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                                <i class="fas fa-history text-indigo-600"></i>
+                                History Transaksi Pembayaran Kelas
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Menampilkan maksimal <b>50 transaksi terakhir</b> (transaksi terbaru di atas, transaksi pertama di bawah)</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="history-pk-visible-count" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-bold text-xs">${historyList.length} Transaksi</span>
+                            <button type="button" onclick="document.getElementById('modal-history-pk').remove()" class="text-slate-400 hover:text-red-500 transition text-2xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-50">&times;</button>
+                        </div>
+                    </div>
+                    <div class="px-5 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div class="relative w-full sm:w-64">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-history-pk" oninput="window.filterHistoryTransaksiPK()" placeholder="Cari nama siswa / tagihan..." class="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs outline-none focus:border-indigo-500">
+                        </div>
+                        <div class="text-xs font-semibold text-slate-600">
+                            Total (${historyList.length} transaksi): <span class="text-emerald-700 font-extrabold">Rp ${totalNominalShown.toLocaleString('id-ID')}</span>
+                        </div>
+                    </div>
+                    <div class="overflow-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs sticky top-0 z-10">
+                                <tr>
+                                    <th class="py-2.5 px-3 text-center w-12 font-bold">No</th>
+                                    <th class="py-2.5 px-3 font-bold">Tanggal</th>
+                                    <th class="py-2.5 px-3 font-bold">Siswa</th>
+                                    <th class="py-2.5 px-3 font-bold">Tagihan</th>
+                                    <th class="py-2.5 px-3 text-right font-bold">Nominal</th>
+                                    <th class="py-2.5 px-3 text-center font-bold w-16">Rincian</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="p-3.5 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+                        <button type="button" onclick="document.getElementById('modal-history-pk').remove()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">Tutup</button>
+                    </div>
+                </div>
+            </div>`;
+
+            const existing = document.getElementById('modal-history-pk');
+            if (existing) existing.remove();
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            setTimeout(() => {
+                const modal = document.getElementById('modal-history-pk');
+                if (modal) {
+                    modal.classList.remove('opacity-0');
+                    modal.children[0].classList.remove('scale-95');
+                }
+            }, 10);
         };
 
         window.bukaModalViewPK = (studentId) => {
