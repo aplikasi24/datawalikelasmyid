@@ -234,8 +234,92 @@
             });
         }
 
+        function _getDbPendingKey() {
+            return 'mwk_db_pending_' + (typeof DB_KEY !== 'undefined' ? DB_KEY : 'default');
+        }
+
         function _getKoreksiPendingKey() {
             return 'mwk_koreksi_pending_' + (typeof DB_KEY !== 'undefined' ? DB_KEY : 'default');
+        }
+
+        function _buildLitePendingDb(srcDb) {
+            if (!srcDb || typeof srcDb !== 'object') return srcDb;
+            const copy = JSON.parse(JSON.stringify(srcDb));
+            const stripIfHeavyDataUrl = (val) => (typeof val === 'string' && val.startsWith('data:') && val.length > 8192) ? '__MWK_KEEP_EXISTING__' : val;
+            if (copy.pengaturan && typeof copy.pengaturan === 'object') {
+                copy.pengaturan.avatar = stripIfHeavyDataUrl(copy.pengaturan.avatar);
+                copy.pengaturan.fotoSekolah = stripIfHeavyDataUrl(copy.pengaturan.fotoSekolah);
+            }
+            if (Array.isArray(copy.students)) {
+                copy.students.forEach(s => { if (s && typeof s === 'object' && s.photo) s.photo = stripIfHeavyDataUrl(s.photo); });
+            }
+            if (Array.isArray(copy.struktur_organisasi)) {
+                copy.struktur_organisasi.forEach(o => { if (o && typeof o === 'object' && o.photo) o.photo = stripIfHeavyDataUrl(o.photo); });
+            }
+            if (Array.isArray(copy.pesan_info)) {
+                copy.pesan_info.forEach(p => { if (p && typeof p === 'object' && p.gambar_url) p.gambar_url = stripIfHeavyDataUrl(p.gambar_url); });
+            }
+            if (Array.isArray(copy.mapel)) {
+                copy.mapel.forEach(m => { if (m && typeof m === 'object' && m.icon) m.icon = stripIfHeavyDataUrl(m.icon); });
+            }
+            return copy;
+        }
+
+        function _restoreHeavyMediaFromBase(targetDb, baseDb) {
+            if (!targetDb || !baseDb || typeof targetDb !== 'object' || typeof baseDb !== 'object') return;
+            const KEEP = '__MWK_KEEP_EXISTING__';
+            if (targetDb.pengaturan && baseDb.pengaturan) {
+                if (targetDb.pengaturan.avatar === KEEP) targetDb.pengaturan.avatar = baseDb.pengaturan.avatar || '';
+                if (targetDb.pengaturan.fotoSekolah === KEEP) targetDb.pengaturan.fotoSekolah = baseDb.pengaturan.fotoSekolah || '';
+            }
+            const restoreArrPhoto = (tArr, bArr, prop) => {
+                if (!Array.isArray(tArr) || !Array.isArray(bArr)) return;
+                const byId = {};
+                bArr.forEach(item => { if (item && item.id !== undefined) byId[String(item.id)] = item; });
+                tArr.forEach((item, idx) => {
+                    if (item && item[prop] === KEEP) {
+                        const match = (item.id !== undefined && byId[String(item.id)]) || bArr[idx];
+                        item[prop] = (match && match[prop]) ? match[prop] : '';
+                    }
+                });
+            };
+            restoreArrPhoto(targetDb.students, baseDb.students, 'photo');
+            restoreArrPhoto(targetDb.struktur_organisasi, baseDb.struktur_organisasi, 'photo');
+            restoreArrPhoto(targetDb.pesan_info, baseDb.pesan_info, 'gambar_url');
+            restoreArrPhoto(targetDb.mapel, baseDb.mapel, 'icon');
+        }
+
+        function _markDbPendingSnapshot(jsonStr = null) {
+            window._mwkEditSeq = (window._mwkEditSeq || 0) + 1;
+            if (!db || typeof db !== 'object') return;
+            try {
+                const key = _getDbPendingKey();
+                const dbStr = typeof jsonStr === 'string' ? jsonStr : JSON.stringify(db);
+                if (dbStr.length <= 2400000) {
+                    localStorage.setItem(key, JSON.stringify({
+                        seq: window._mwkEditSeq,
+                        ts: Date.now(),
+                        full: true,
+                        db: JSON.parse(dbStr)
+                    }));
+                } else {
+                    localStorage.setItem(key, JSON.stringify({
+                        seq: window._mwkEditSeq,
+                        ts: Date.now(),
+                        partial: true,
+                        liteDb: _buildLitePendingDb(db)
+                    }));
+                }
+            } catch (e) {
+                try {
+                    localStorage.setItem(_getDbPendingKey(), JSON.stringify({
+                        seq: window._mwkEditSeq,
+                        ts: Date.now(),
+                        partial: true,
+                        liteDb: _buildLitePendingDb(db)
+                    }));
+                } catch (e2) {}
+            }
         }
 
         function _markKoreksiPendingSnapshot() {
@@ -322,28 +406,106 @@
             return { max_pg: defaultPg, max_esai: defaultEsai };
         }
 
-        function saveDB() {
-            const jsonStr = JSON.stringify(db);
-            const saveSeq = window._koreksiEditSeq || 0;
+        let _mwkSaveConn = null;
+        let _mwkSaveConnPromise = null;
+        let _mwkSaveInFlight = false;
+        let _mwkSaveQueued = false;
+        let _mwkSaveWaiters = [];
 
-            // UTAMA — Simpan ke IndexedDB (async, kapasitas besar) dan kembalikan Promise
-            return _openMWKMainDB().then(idb => new Promise((resolve) => {
-                const tx = idb.transaction(MWK_IDB_STORE, 'readwrite');
-                tx.objectStore(MWK_IDB_STORE).put(jsonStr, DB_KEY);
-                tx.oncomplete = () => {
-                    idb.close();
-                    if ((window._koreksiEditSeq || 0) === saveSeq) {
-                        try { localStorage.removeItem(_getKoreksiPendingKey()); } catch (e) {}
+        function _getSaveDBConn() {
+            if (_mwkSaveConn) return Promise.resolve(_mwkSaveConn);
+            if (_mwkSaveConnPromise) return _mwkSaveConnPromise;
+            _mwkSaveConnPromise = _openMWKMainDB().then(idb => {
+                _mwkSaveConn = idb;
+                _mwkSaveConnPromise = null;
+                try {
+                    idb.onversionchange = () => {
+                        try { idb.close(); } catch (e) {}
+                        if (_mwkSaveConn === idb) _mwkSaveConn = null;
+                    };
+                    idb.onclose = () => {
+                        if (_mwkSaveConn === idb) _mwkSaveConn = null;
+                    };
+                } catch (e) {}
+                return idb;
+            }).catch(err => {
+                _mwkSaveConnPromise = null;
+                throw err;
+            });
+            return _mwkSaveConnPromise;
+        }
+
+        function _runSaveDBCycle() {
+            if (_mwkSaveInFlight) {
+                _mwkSaveQueued = true;
+                return;
+            }
+            _mwkSaveInFlight = true;
+            _mwkSaveQueued = false;
+
+            const currentWaiters = _mwkSaveWaiters;
+            _mwkSaveWaiters = [];
+
+            let jsonStr;
+            try {
+                jsonStr = JSON.stringify(db);
+            } catch (err) {
+                console.warn('[MWK] Gagal serialisasi db:', err);
+                _mwkSaveInFlight = false;
+                currentWaiters.forEach(r => r(false));
+                return;
+            }
+
+            const saveDbSeq = window._mwkEditSeq || 0;
+            const saveKoreksiSeq = window._koreksiEditSeq || 0;
+
+            _getSaveDBConn().then(idb => new Promise((resolve) => {
+                try {
+                    const tx = idb.transaction(MWK_IDB_STORE, 'readwrite');
+                    tx.objectStore(MWK_IDB_STORE).put(jsonStr, DB_KEY);
+                    tx.oncomplete = () => {
+                        if ((window._mwkEditSeq || 0) === saveDbSeq) {
+                            try { localStorage.removeItem(_getDbPendingKey()); } catch (e) {}
+                        }
+                        if ((window._koreksiEditSeq || 0) === saveKoreksiSeq) {
+                            try { localStorage.removeItem(_getKoreksiPendingKey()); } catch (e) {}
+                        }
+                        resolve(true);
+                    };
+                    tx.onerror = () => resolve(false);
+                    tx.onabort = () => resolve(false);
+                } catch (txErr) {
+                    if (_mwkSaveConn === idb) {
+                        try { idb.close(); } catch (e) {}
+                        _mwkSaveConn = null;
                     }
-                    resolve(true);
-                };
-                tx.onerror = () => {
-                    idb.close();
                     resolve(false);
-                };
+                }
             })).catch(err => {
                 console.warn('[MWK] Gagal simpan ke IndexedDB utama:', err);
+                _mwkSaveConn = null;
                 return false;
+            }).then(ok => {
+                _mwkSaveInFlight = false;
+                if (_mwkSaveQueued || _mwkSaveWaiters.length > 0) {
+                    const nextWaiters = _mwkSaveWaiters;
+                    _mwkSaveWaiters = [...currentWaiters, ...nextWaiters];
+                    _runSaveDBCycle();
+                } else {
+                    currentWaiters.forEach(r => r(ok));
+                }
+            });
+        }
+
+        function saveDB() {
+            if (!db || typeof db !== 'object') return Promise.resolve(false);
+            let jsonStr = null;
+            try { jsonStr = JSON.stringify(db); } catch (e) {}
+            _markDbPendingSnapshot(jsonStr);
+
+            return new Promise((resolve) => {
+                _mwkSaveWaiters.push(resolve);
+                _runSaveDBCycle();
             });
         }
 
@@ -8256,11 +8418,13 @@ Terima kasih!`;
             navigateTo('jurnal');
         };
 
-        window.simpanJurnalGrid = (id, field, value) => {
+        window.simpanJurnalGrid = (id, field, value, isDraft = false) => {
             const jurnal = db.jurnal.find(j => String(j.id) === String(id));
             if(jurnal) {
                 jurnal[field] = value;
-                window.addAktivitas && window.addAktivitas('jurnal', 'Jurnal diperbarui', jurnal.mapel || 'Mata Pelajaran');
+                if (!isDraft) {
+                    window.addAktivitas && window.addAktivitas('jurnal', 'Jurnal diperbarui', jurnal.mapel || 'Mata Pelajaran');
+                }
                 saveDB();
             }
         };
@@ -9233,35 +9397,36 @@ Setelah semua baris terisi, tolong berikan kembali kepada saya file Excel terseb
                 
                 const textAreaClass = "w-full min-h-[5rem] text-sm border border-transparent bg-transparent outline-none focus:border-blue-400 focus:bg-white focus:ring-1 focus:ring-blue-400 rounded p-1 resize-none whitespace-pre-wrap break-words";
                 
+                const jSafeId = String(j.id).replace(/'/g, "\\'");
                 return `
                     <tr class="hover:bg-blue-50 transition-colors border-b border-gray-200 align-top group">
                         <td class="p-2 border border-gray-200 text-sm text-gray-700 font-bold bg-gray-50 text-center sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] group-hover:bg-blue-100 select-none">${rowId}</td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="0" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 0)" onblur="window.simpanJurnalGrid(${j.id}, 'jam_ke', this.innerText)" class="grid-input ${textAreaClass} text-center empty:before:content-[''] empty:before:text-gray-400 cursor-text">${j.jam_ke || ''}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="0" data-jurnal-id="${jSafeId}" data-jurnal-field="jam_ke" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 0)" oninput="window.simpanJurnalGrid('${jSafeId}', 'jam_ke', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'jam_ke', this.innerText)" class="grid-input ${textAreaClass} text-center empty:before:content-[''] empty:before:text-gray-400 cursor-text">${j.jam_ke || ''}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="1" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 1)" onblur="window.simpanJurnalGrid(${j.id}, 'jp', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['JP...'] empty:before:text-gray-400 cursor-text text-center">${j.jp || ''}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="1" data-jurnal-id="${jSafeId}" data-jurnal-field="jp" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 1)" oninput="window.simpanJurnalGrid('${jSafeId}', 'jp', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'jp', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['JP...'] empty:before:text-gray-400 cursor-text text-center">${j.jp || ''}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="2" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 2)" onblur="window.simpanJurnalGrid(${j.id}, 'tgl', this.innerText)" class="grid-input ${textAreaClass} text-center empty:before:content-['DD/MM/YYYY'] empty:before:text-gray-400 cursor-text">${tglVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="2" data-jurnal-id="${jSafeId}" data-jurnal-field="tgl" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 2)" oninput="window.simpanJurnalGrid('${jSafeId}', 'tgl', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'tgl', this.innerText)" class="grid-input ${textAreaClass} text-center empty:before:content-['DD/MM/YYYY'] empty:before:text-gray-400 cursor-text">${tglVal}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="3" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 3)" onblur="window.simpanJurnalGrid(${j.id}, 'mapel', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Mapel...'] empty:before:text-gray-400 cursor-text">${mapelVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="3" data-jurnal-id="${jSafeId}" data-jurnal-field="mapel" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 3)" oninput="window.simpanJurnalGrid('${jSafeId}', 'mapel', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'mapel', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Mapel...'] empty:before:text-gray-400 cursor-text">${mapelVal}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="4" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 4)" onblur="window.simpanJurnalGrid(${j.id}, 'tp', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Tujuan...'] empty:before:text-gray-400 cursor-text">${tpVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="4" data-jurnal-id="${jSafeId}" data-jurnal-field="tp" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 4)" oninput="window.simpanJurnalGrid('${jSafeId}', 'tp', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'tp', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Tujuan...'] empty:before:text-gray-400 cursor-text">${tpVal}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="5" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 5)" onblur="window.simpanJurnalGrid(${j.id}, 'materi', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Materi_Pokok...'] empty:before:text-gray-400 cursor-text">${materiVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="5" data-jurnal-id="${jSafeId}" data-jurnal-field="materi" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 5)" oninput="window.simpanJurnalGrid('${jSafeId}', 'materi', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'materi', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Materi_Pokok...'] empty:before:text-gray-400 cursor-text">${materiVal}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="6" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 6)" onblur="window.simpanJurnalGrid(${j.id}, 'kegiatan', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Kegiatan...'] empty:before:text-gray-400 cursor-text">${kegiatanVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="6" data-jurnal-id="${jSafeId}" data-jurnal-field="kegiatan" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 6)" oninput="window.simpanJurnalGrid('${jSafeId}', 'kegiatan', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'kegiatan', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Kegiatan...'] empty:before:text-gray-400 cursor-text">${kegiatanVal}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="7" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 7)" onblur="window.simpanJurnalGrid(${j.id}, 'asesmen', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Penilaian...'] empty:before:text-gray-400 cursor-text">${asesmenVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="7" data-jurnal-id="${jSafeId}" data-jurnal-field="asesmen" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 7)" oninput="window.simpanJurnalGrid('${jSafeId}', 'asesmen', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'asesmen', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Penilaian...'] empty:before:text-gray-400 cursor-text">${asesmenVal}</div>
                         </td>
                         <td class="p-1 border border-gray-200 bg-white">
-                            <div data-jurnal-row="${index}" data-jurnal-col="8" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 8)" onblur="window.simpanJurnalGrid(${j.id}, 'refleksi', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Refleksi...'] empty:before:text-gray-400 cursor-text">${refleksiVal}</div>
+                            <div data-jurnal-row="${index}" data-jurnal-col="8" data-jurnal-id="${jSafeId}" data-jurnal-field="refleksi" contenteditable="true" onkeydown="window.handleJurnalNav(event, ${index}, 8)" oninput="window.simpanJurnalGrid('${jSafeId}', 'refleksi', this.innerText, true)" onblur="window.simpanJurnalGrid('${jSafeId}', 'refleksi', this.innerText)" class="grid-input ${textAreaClass} empty:before:content-['Refleksi...'] empty:before:text-gray-400 cursor-text">${refleksiVal}</div>
                         </td>
                         <td class="p-2 border border-gray-200 bg-gray-50 text-center align-middle">
                             <div class="flex flex-col gap-1 items-center justify-center">
@@ -14187,8 +14352,11 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             }
                             
                             if (window._koreksiSaveTimer) { clearTimeout(window._koreksiSaveTimer); window._koreksiSaveTimer = null; }
+                            if (window._siswaSaveTimer) { clearTimeout(window._siswaSaveTimer); window._siswaSaveTimer = null; }
                             window._koreksiEditSeq = 0;
+                            window._mwkEditSeq = 0;
                             try { localStorage.removeItem(_getKoreksiPendingKey()); } catch (errPending) {}
+                            try { localStorage.removeItem(_getDbPendingKey()); } catch (errPending2) {}
                             _normalizeKoreksiMapInDB(db);
                             await saveDB();
                             
@@ -14438,8 +14606,11 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         }
                         
                         if (window._koreksiSaveTimer) { clearTimeout(window._koreksiSaveTimer); window._koreksiSaveTimer = null; }
+                        if (window._siswaSaveTimer) { clearTimeout(window._siswaSaveTimer); window._siswaSaveTimer = null; }
                         window._koreksiEditSeq = 0;
+                        window._mwkEditSeq = 0;
                         try { localStorage.removeItem(_getKoreksiPendingKey()); } catch (errPending) {}
+                        try { localStorage.removeItem(_getDbPendingKey()); } catch (errPending2) {}
                         _normalizeKoreksiMapInDB(db);
                         await saveDB();
                         await loader.update('success', 'Berhasil', "Database berhasil dipulihkan dari Cloud!");
@@ -14817,18 +14988,33 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             return 70;
         };
 
+        window.simpanPengaturanNilaiDraft = (mapelId, field, value) => {
+            if (!db.pengaturan_nilai || typeof db.pengaturan_nilai !== 'object' || Array.isArray(db.pengaturan_nilai)) db.pengaturan_nilai = {};
+            const mKey = String(mapelId);
+            if(!db.pengaturan_nilai[mKey]) db.pengaturan_nilai[mKey] = { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
+            if(field === 'rumus') {
+                db.pengaturan_nilai[mKey].rumus = value;
+            } else {
+                const parsed = parseFloat(value);
+                if (!isNaN(parsed)) db.pengaturan_nilai[mKey][field] = parsed;
+            }
+            saveDB();
+        };
+
         window.simpanPengaturanNilai = (mapelId, field, value) => {
-            if(!db.pengaturan_nilai[mapelId]) db.pengaturan_nilai[mapelId] = { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
+            if (!db.pengaturan_nilai || typeof db.pengaturan_nilai !== 'object' || Array.isArray(db.pengaturan_nilai)) db.pengaturan_nilai = {};
+            const mKey = String(mapelId);
+            if(!db.pengaturan_nilai[mKey]) db.pengaturan_nilai[mKey] = { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
             
             if(field === 'rumus') {
-                db.pengaturan_nilai[mapelId].rumus = value;
+                db.pengaturan_nilai[mKey].rumus = value;
             } else {
-                db.pengaturan_nilai[mapelId][field] = parseFloat(value) || 0;
+                db.pengaturan_nilai[mKey][field] = parseFloat(value) || 0;
             }
             saveDB();
             navigateTo('nilai'); // re-render to show/hide weight inputs & update KKTP highlights
             
-            const p = db.pengaturan_nilai[mapelId];
+            const p = db.pengaturan_nilai[mKey];
             if(p.rumus === 'pembobotan' && ['bobot_lm', 'bobot_sts', 'bobot_sas'].includes(field)) {
                 const total = (p.bobot_lm || 0) + (p.bobot_sts || 0) + (p.bobot_sas || 0);
                 if (total !== 100) {
@@ -14839,35 +15025,39 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
         };
 
-        window.simpanNilai = (studentId, mapelId, field, value) => {
-            let dataKey = window.currentSemester === '1' ? mapelId : mapelId + "_smt" + window.currentSemester;
-            if (!db.nilai[dataKey]) db.nilai[dataKey] = {};
-            if (!db.nilai[dataKey][studentId]) db.nilai[dataKey][studentId] = {};
+        window.simpanNilai = (studentId, mapelId, field, value, inputElParam = null) => {
+            if (!db.nilai || typeof db.nilai !== 'object' || Array.isArray(db.nilai)) db.nilai = {};
+            const semStr = String(window.currentSemester || '1');
+            const mKey = String(mapelId);
+            const sKey = String(studentId);
+            let dataKey = semStr === '1' ? mKey : (mKey + "_smt" + semStr);
+            if (!db.nilai[dataKey] || typeof db.nilai[dataKey] !== 'object' || Array.isArray(db.nilai[dataKey])) db.nilai[dataKey] = {};
+            if (!db.nilai[dataKey][sKey] || typeof db.nilai[dataKey][sKey] !== 'object') db.nilai[dataKey][sKey] = {};
             
             let num = parseFloat(value);
             if(isNaN(num)) num = '';
             else if(num > 100) num = 100;
             else if(num < 0) num = 0;
             
-            db.nilai[dataKey][studentId][field] = num;
-            saveDB();
+            db.nilai[dataKey][sKey][field] = num;
             
             // Catat aktivitas instan tanpa delay (menggunakan anti-spam di addAktivitas)
             if (!window._isPastingData) {
-                const siswa = db.students ? db.students.find(s => String(s.id) === String(studentId)) : null;
-                const mapel = db.mapel ? db.mapel.find(m => String(m.id) === String(mapelId)) : null;
+                const siswa = db.students ? db.students.find(s => String(s.id) === sKey) : null;
+                const mapel = db.mapel ? db.mapel.find(m => String(m.id) === mKey) : null;
                 const namaSiswa = siswa ? siswa.name : 'Siswa';
                 const namaMapel = mapel ? mapel.nama : 'Mapel';
                 window.addAktivitas && window.addAktivitas('nilai', 'Nilai diperbarui', namaSiswa + ' - ' + namaMapel);
             }
+            saveDB();
             
             // Auto update Rapor cell if recalculation is needed without losing focus
-            const n = db.nilai[dataKey][studentId];
-            const p = db.pengaturan_nilai[mapelId] || { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
+            const n = db.nilai[dataKey][sKey];
+            const p = (db.pengaturan_nilai && db.pengaturan_nilai[mKey]) || { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
             const kktp = (p.kktp !== undefined && p.kktp !== null && p.kktp !== '') ? parseFloat(p.kktp) : 70;
             
             // Update input element background if user is typing directly in TP, LM, STS, or SAS
-            const inputEl = event && event.target && event.target.tagName === 'INPUT' ? event.target : null;
+            const inputEl = inputElParam || ((typeof event !== 'undefined' && event && event.target && event.target.tagName === 'INPUT') ? event.target : null);
             if (inputEl && inputEl.classList.contains('grid-input')) {
                 const valNum = parseFloat(inputEl.value);
                 const isUnder = inputEl.value !== '' && !isNaN(valNum) && valNum < kktp;
@@ -15874,8 +16064,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             
             let mapelOptions = db.mapel.map(m => `<option value="${m.id}" ${String(m.id) === String(window.currentMapelNilai) ? 'selected' : ''}>${m.nama}</option>`).join('');
             
-            let dataKey = window.currentSemester === '1' ? window.currentMapelNilai : window.currentMapelNilai + "_smt" + window.currentSemester;
-            const p = db.pengaturan_nilai[window.currentMapelNilai] || { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
+            const semStr = String(window.currentSemester || '1');
+            let dataKey = semStr === '1' ? String(window.currentMapelNilai) : (String(window.currentMapelNilai) + "_smt" + semStr);
+            const safeMapelId = String(window.currentMapelNilai).replace(/'/g, "\\'");
+            const p = db.pengaturan_nilai[String(window.currentMapelNilai)] || { rumus: 'rata_rata', bobot_lm: 50, bobot_sts: 25, bobot_sas: 25, jumlah_tp: 5, jumlah_lm: 5, kktp: 70 };
             const kktp = (p.kktp !== undefined && p.kktp !== null && p.kktp !== '') ? parseFloat(p.kktp) : 70;
             const isRekapMode = !!window.isRekapSemuaNilaiMode;
             
@@ -15924,6 +16116,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 }
                 
                 const trs = studentsToRender.map((s, index) => {
+                    const safeSid = String(s.id).replace(/'/g, "\\'");
                     const n = (db.nilai[dataKey] && db.nilai[dataKey][s.id]) || {};
                     
                     let tpInputs = '';
@@ -15938,7 +16131,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         }
                         const bgClass = isUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-gray-800';
                         const tdBgClass = isUnder ? 'bg-pink-100 border-pink-200' : 'border-gray-200';
-                        tpInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${i-1}" onkeydown="window.handleGridNav(event, ${index}, ${i-1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-blue-500 rounded" value="${tpValStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'tp${i}', this.value)"></td>`;
+                        tpInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${i-1}" data-student-id="${safeSid}" data-mapel-id="${safeMapelId}" data-nilai-field="tp${i}" onkeydown="window.handleGridNav(event, ${index}, ${i-1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-blue-500 rounded" value="${tpValStr}" oninput="window.simpanNilai('${safeSid}', '${safeMapelId}', 'tp${i}', this.value, this)"></td>`;
                     }
                     const avgTP = countTP > 0 ? (sumTP / countTP) : 0;
                     const isAvgTpUnder = countTP > 0 && avgTP < kktp;
@@ -15956,7 +16149,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         }
                         const bgClass = isUnder ? 'bg-pink-100 text-pink-900 font-bold' : 'bg-transparent text-gray-800';
                         const tdBgClass = isUnder ? 'bg-pink-100 border-pink-200' : 'bg-orange-50 border-gray-200';
-                        lmInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + i - 1}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + i - 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-orange-500 rounded" value="${lmValStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'lm${i}', this.value)"></td>`;
+                        lmInputs += `<td class="p-1 border ${tdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + i - 1}" data-student-id="${safeSid}" data-mapel-id="${safeMapelId}" data-nilai-field="lm${i}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + i - 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${bgClass} outline-none focus:ring-2 focus:ring-orange-500 rounded" value="${lmValStr}" oninput="window.simpanNilai('${safeSid}', '${safeMapelId}', 'lm${i}', this.value, this)"></td>`;
                     }
                     const avgLM = countLM > 0 ? (sumLM / countLM) : 0;
                     const isAvgLmUnder = countLM > 0 && avgLM < kktp;
@@ -16000,8 +16193,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <td class="p-1 border text-center text-sm ${avgTpCellClass}" id="avg_tp_${s.id}">${countTP > 0 ? window.formatNilaiStr(avgTP) : ''}</td>
                             ${lmInputs}
                             <td class="p-1 border text-center text-sm ${avgLmCellClass}" id="avg_lm_${s.id}">${countLM > 0 ? window.formatNilaiStr(avgLM) : ''}</td>
-                            <td class="p-1 border ${stsTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${stsBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${stsStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'sts', this.value)"></td>
-                            <td class="p-1 border ${sasTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm + 1}" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm + 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${sasBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${sasStr}" oninput="window.simpanNilai(${s.id}, ${window.currentMapelNilai}, 'sas', this.value)"></td>
+                            <td class="p-1 border ${stsTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm}" data-student-id="${safeSid}" data-mapel-id="${safeMapelId}" data-nilai-field="sts" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${stsBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${stsStr}" oninput="window.simpanNilai('${safeSid}', '${safeMapelId}', 'sts', this.value, this)"></td>
+                            <td class="p-1 border ${sasTdBgClass}"><input type="number" data-row="${index}" data-col="${p.jumlah_tp + p.jumlah_lm + 1}" data-student-id="${safeSid}" data-mapel-id="${safeMapelId}" data-nilai-field="sas" onkeydown="window.handleGridNav(event, ${index}, ${p.jumlah_tp + p.jumlah_lm + 1})" min="0" max="100" class="grid-input w-12 h-8 text-center text-sm border-none ${sasBgClass} outline-none focus:ring-2 focus:ring-purple-500 rounded" value="${sasStr}" oninput="window.simpanNilai('${safeSid}', '${safeMapelId}', 'sas', this.value, this)"></td>
                             <td class="p-1 border text-center text-sm ${avgSasCellClass}" id="avg_sas_${s.id}">${countSAS > 0 ? window.formatNilaiStr(avgSAS) : ''}</td>
                             <td class="py-2 px-3 text-center border font-bold text-lg ${raporCellClass}" id="rapor_${s.id}">${window.formatNilaiStr(finalScore)}</td>
                             <td class="py-2 px-3 text-center border border-gray-200 font-bold text-lg text-yellow-700 bg-yellow-100" id="rank_${s.id}">${rankMap[s.id]}</td>
@@ -16067,15 +16260,15 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1 pt-1 border-t border-gray-100">
                                 <div>
                                     <label class="block text-[11px] font-bold text-gray-500 mb-0.5">Jml. TP (Formatif)</label>
-                                    <input type="number" min="1" max="20" value="${p.jumlah_tp}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'jumlah_tp', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                                    <input type="number" min="1" max="20" value="${p.jumlah_tp}" data-pengaturan-mapel="${safeMapelId}" data-pengaturan-field="jumlah_tp" oninput="window.simpanPengaturanNilaiDraft('${safeMapelId}', 'jumlah_tp', this.value)" onchange="window.simpanPengaturanNilai('${safeMapelId}', 'jumlah_tp', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold text-gray-500 mb-0.5">Jml. LM (Sumatif)</label>
-                                    <input type="number" min="1" max="20" value="${p.jumlah_lm}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'jumlah_lm', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-orange-500 outline-none bg-gray-50">
+                                    <input type="number" min="1" max="20" value="${p.jumlah_lm}" data-pengaturan-mapel="${safeMapelId}" data-pengaturan-field="jumlah_lm" oninput="window.simpanPengaturanNilaiDraft('${safeMapelId}', 'jumlah_lm', this.value)" onchange="window.simpanPengaturanNilai('${safeMapelId}', 'jumlah_lm', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-orange-500 outline-none bg-gray-50">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold text-pink-700 mb-0.5" title="Kriteria Ketercapaian Tujuan Pembelajaran"><i class="fas fa-flag text-pink-500 mr-0.5"></i>Nilai KKTP</label>
-                                    <input type="number" min="0" max="100" value="${p.kktp !== undefined ? p.kktp : 70}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'kktp', this.value)" class="w-full border border-pink-300 rounded p-1 text-center text-sm font-bold text-pink-700 focus:ring-2 focus:ring-pink-500 outline-none bg-pink-50" placeholder="70">
+                                    <input type="number" min="0" max="100" value="${p.kktp !== undefined ? p.kktp : 70}" data-pengaturan-mapel="${safeMapelId}" data-pengaturan-field="kktp" oninput="window.simpanPengaturanNilaiDraft('${safeMapelId}', 'kktp', this.value)" onchange="window.simpanPengaturanNilai('${safeMapelId}', 'kktp', this.value)" class="w-full border border-pink-300 rounded p-1 text-center text-sm font-bold text-pink-700 focus:ring-2 focus:ring-pink-500 outline-none bg-pink-50" placeholder="70">
                                 </div>
                                 <div class="flex flex-col justify-end">
                                     <label class="block text-[11px] font-bold text-indigo-700 mb-0.5 truncate" title="Tampilkan Rekap Nilai Semua Mata Pelajaran"><i class="fas fa-layer-group text-indigo-500 mr-0.5"></i>Semua Mapel</label>
@@ -16090,7 +16283,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end mb-1">
                                 <div class="sm:col-span-5">
                                     <label class="block text-xs font-bold text-gray-700 mb-1"><i class="fas fa-calculator mr-1.5 text-green-500"></i>Rumus Nilai Rapor</label>
-                                    <select onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'rumus', this.value)" class="w-full border border-gray-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50 text-sm cursor-pointer">
+                                    <select onchange="window.simpanPengaturanNilai('${safeMapelId}', 'rumus', this.value)" class="w-full border border-gray-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50 text-sm cursor-pointer">
                                         <option value="rata_rata" ${p.rumus === 'rata_rata' ? 'selected' : ''}>1. Rata-rata: (LM + STS + ${window.currentSemester === '1' ? 'SAS' : 'SAT'}) / 3</option>
                                         <option value="pembobotan" ${p.rumus === 'pembobotan' ? 'selected' : ''}>2. Pembobotan Persentase Khusus</option>
                                     </select>
@@ -16115,15 +16308,15 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 <div class="grid grid-cols-3 gap-2 mt-auto pt-1 border-t border-gray-100">
                                     <div>
                                         <label class="block text-[11px] font-bold text-gray-500 mb-0.5">Bobot LM (%)</label>
-                                        <input type="number" value="${p.bobot_lm}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'bobot_lm', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                                        <input type="number" value="${p.bobot_lm}" data-pengaturan-mapel="${safeMapelId}" data-pengaturan-field="bobot_lm" oninput="window.simpanPengaturanNilaiDraft('${safeMapelId}', 'bobot_lm', this.value)" onchange="window.simpanPengaturanNilai('${safeMapelId}', 'bobot_lm', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] font-bold text-gray-500 mb-0.5">Bobot STS (%)</label>
-                                        <input type="number" value="${p.bobot_sts}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'bobot_sts', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                                        <input type="number" value="${p.bobot_sts}" data-pengaturan-mapel="${safeMapelId}" data-pengaturan-field="bobot_sts" oninput="window.simpanPengaturanNilaiDraft('${safeMapelId}', 'bobot_sts', this.value)" onchange="window.simpanPengaturanNilai('${safeMapelId}', 'bobot_sts', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] font-bold text-gray-500 mb-0.5">Bobot ${window.currentSemester === '1' ? 'SAS' : 'SAT'} (%)</label>
-                                        <input type="number" value="${p.bobot_sas}" onchange="window.simpanPengaturanNilai(${window.currentMapelNilai}, 'bobot_sas', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                                        <input type="number" value="${p.bobot_sas}" data-pengaturan-mapel="${safeMapelId}" data-pengaturan-field="bobot_sas" oninput="window.simpanPengaturanNilaiDraft('${safeMapelId}', 'bobot_sas', this.value)" onchange="window.simpanPengaturanNilai('${safeMapelId}', 'bobot_sas', this.value)" class="w-full border border-gray-300 rounded p-1 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
                                     </div>
                                 </div>
                             ` : ''}
@@ -16492,7 +16685,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     <td class="p-3">
                         <div class="flex items-center gap-2">
                             <span class="text-slate-400 font-bold text-xs">Rp</span>
-                            <input type="text" inputmode="numeric" id="input-bayar-${s.id}" class="w-24 border border-slate-300 rounded-lg p-1.5 text-sm outline-none focus:border-blue-500 font-bold ${inputBgColor} ${inputTextColor}" value="${bayarViewed === 0 ? '' : bayarViewed.toLocaleString('id-ID')}" oninput="window.formatInputRupiah(this)" onblur="window.updateBayarKas('${s.id}', '${viewedDateStr}', this.value)" placeholder="0">
+                            <input type="text" inputmode="numeric" id="input-bayar-${s.id}" data-kas-sid="${String(s.id).replace(/'/g, "\\'")}" data-kas-date="${viewedDateStr}" class="w-24 border border-slate-300 rounded-lg p-1.5 text-sm outline-none focus:border-blue-500 font-bold ${inputBgColor} ${inputTextColor}" value="${bayarViewed === 0 ? '' : bayarViewed.toLocaleString('id-ID')}" oninput="window.formatInputRupiah(this); window.updateBayarKas('${String(s.id).replace(/'/g, "\\'")}', '${viewedDateStr}', this.value, true)" onblur="window.updateBayarKas('${String(s.id).replace(/'/g, "\\'")}', '${viewedDateStr}', this.value)" placeholder="0">
                             <button onclick="window.updateBayarKas('${s.id}', '${viewedDateStr}', 0)" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[10px] px-2 py-1.5 rounded-lg font-bold shadow-sm transition whitespace-nowrap" title="Tandai Belum Bayar">
                                 <i class="fas fa-times mr-1"></i>Blm Byr
                             </button>
@@ -16677,12 +16870,12 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <label class="block text-sm font-bold text-slate-700 mb-2">Nominal Uang Kas (Rp)</label>
                             <div class="relative">
                                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">Rp</span>
-                                <input type="text" inputmode="numeric" id="kas-nominal" value="${k.nominal ? k.nominal.toLocaleString('id-ID') : ''}" oninput="window.formatInputRupiah(this)" onchange="window.simpanPengaturanKas()" class="pl-10 w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition font-medium">
+                                <input type="text" inputmode="numeric" id="kas-nominal" value="${k.nominal ? k.nominal.toLocaleString('id-ID') : ''}" oninput="window.formatInputRupiah(this); window.simpanPengaturanKas(true)" onchange="window.simpanPengaturanKas()" class="pl-10 w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition font-medium">
                             </div>
                         </div>
                         <div class="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                             <label class="block text-sm font-bold text-slate-700 mb-2">Tanggal Mulai Berlaku</label>
-                            <input type="date" id="kas-tgl-mulai" value="${k.tanggal_mulai}" onchange="window.simpanPengaturanKas()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition font-medium">
+                            <input type="date" id="kas-tgl-mulai" value="${k.tanggal_mulai}" oninput="window.simpanPengaturanKas(true)" onchange="window.simpanPengaturanKas()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition font-medium">
                         </div>
                         <div class="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                             <label class="block text-sm font-bold text-slate-700 mb-2">Hari Aktif Kas</label>
@@ -17004,10 +17197,13 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
         };
 
-        window.simpanPengaturanKas = () => {
-            const nominalStr = document.getElementById('kas-nominal').value || '0';
+        window.simpanPengaturanKas = (quiet = false) => {
+            const nomEl = document.getElementById('kas-nominal');
+            const tglEl = document.getElementById('kas-tgl-mulai');
+            if (!nomEl || !tglEl) return;
+            const nominalStr = nomEl.value || '0';
             const nominal = parseInt(nominalStr.replace(/\./g, '')) || 0;
-            const tglMulai = document.getElementById('kas-tgl-mulai').value;
+            const tglMulai = tglEl.value;
             const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
             
             if(!db.kas_kelas) db.kas_kelas = {};
@@ -17016,12 +17212,15 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             db.kas_kelas.nominal = nominal;
             db.kas_kelas.tanggal_mulai = tglMulai;
             days.forEach(d => {
-                db.kas_kelas.hari_aktif[d] = document.getElementById('chk-hari-' + d).checked;
+                const chk = document.getElementById('chk-hari-' + d);
+                if (chk) db.kas_kelas.hari_aktif[d] = chk.checked;
             });
             
             saveDB();
-            // Retain the current date index across re-renders
-            navigateTo('kas_kelas');
+            if (!quiet) {
+                // Retain the current date index across re-renders
+                navigateTo('kas_kelas');
+            }
         };
 
         window.hapusSemuaDataKas = () => {
@@ -17087,7 +17286,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <span class="text-xs font-medium text-slate-600"><i class="fas fa-calendar-alt text-slate-400 mr-1"></i>${t.formatTgl}</span>
                             <div class="flex items-center gap-1.5">
                                 <span class="text-xs font-bold text-slate-400">Rp</span>
-                                <input type="text" inputmode="numeric" value="${t.byr > 0 ? t.byr.toLocaleString('id-ID') : ''}" oninput="window.formatInputRupiah(this)" onchange="window.updateBayarKasModal('${s.id}', '${t.dateStr}', this.value)" class="w-16 text-xs font-bold text-red-600 border border-slate-300 rounded px-1.5 py-1 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-right bg-red-50/30" placeholder="0">
+                                <input type="text" inputmode="numeric" value="${t.byr > 0 ? t.byr.toLocaleString('id-ID') : ''}" oninput="window.formatInputRupiah(this); window.updateBayarKasModal('${String(s.id).replace(/'/g, "\\'")}', '${t.dateStr}', this.value, true)" onchange="window.updateBayarKasModal('${String(s.id).replace(/'/g, "\\'")}', '${t.dateStr}', this.value)" class="w-16 text-xs font-bold text-red-600 border border-slate-300 rounded px-1.5 py-1 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-right bg-red-50/30" placeholder="0">
                                 <button onclick="window.lunasiSatuTunggakan('${s.id}', '${t.dateStr}', ${nom})" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded text-[10px] font-bold transition shadow-sm ml-1 whitespace-nowrap"><i class="fas fa-check mr-1"></i>sdh kas</button>
                             </div>
                         </div>
@@ -17565,9 +17764,11 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             document.getElementById('modal-download-kas').remove();
         };
 
-        window.updateBayarKasModal = (studentId, dateStr, valueStr) => {
+        window.updateBayarKasModal = (studentId, dateStr, valueStr, quiet = false) => {
             const valueClean = String(valueStr).replace(/\./g, '');
             let nominal = parseInt(valueClean) || 0;
+            if (!db.kas_kelas) db.kas_kelas = { pembayaran: {} };
+            if (!db.kas_kelas.pembayaran) db.kas_kelas.pembayaran = {};
             if(!db.kas_kelas.pembayaran[studentId]) db.kas_kelas.pembayaran[studentId] = {};
             let isDelete = false;
             if (nominal === 0) {
@@ -17576,14 +17777,16 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             } else {
                 db.kas_kelas.pembayaran[studentId][dateStr] = nominal;
             }
+            if (!quiet) {
+                const s = db.students ? db.students.find(x => String(x.id) === String(studentId)) : null;
+                if (s && !isDelete) window.addAktivitas && window.addAktivitas('pembayaran', 'Pembayaran kas', s.name + ' - Rp ' + nominal.toLocaleString('id-ID'));
+                else if (s && isDelete) window.addAktivitas && window.addAktivitas('pembayaran', 'Pembayaran dibatalkan', s.name);
+            }
             saveDB();
-            
-            const s = db.students ? db.students.find(x => String(x.id) === String(studentId)) : null;
-            if (s && !isDelete) window.addAktivitas && window.addAktivitas('pembayaran', 'Pembayaran kas', s.name + ' - Rp ' + nominal.toLocaleString('id-ID'));
-            else if (s && isDelete) window.addAktivitas && window.addAktivitas('pembayaran', 'Pembayaran dibatalkan', s.name);
-            
-            window.bukaFilterTunggakan(); 
-            navigateTo('kas_kelas'); 
+            if (!quiet) {
+                window.bukaFilterTunggakan(); 
+                navigateTo('kas_kelas'); 
+            }
         };
 
         window.lunasiSatuTunggakan = (studentId, dateStr, nominal) => {
@@ -17640,10 +17843,12 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             );
         };
 
-        window.updateBayarKas = (studentId, dateStr, valueStr) => {
+        window.updateBayarKas = (studentId, dateStr, valueStr, quiet = false) => {
             const valueClean = String(valueStr).replace(/\./g, '');
             let nominal = parseInt(valueClean) || 0;
             
+            if (!db.kas_kelas) db.kas_kelas = { pembayaran: {} };
+            if (!db.kas_kelas.pembayaran) db.kas_kelas.pembayaran = {};
             if(!db.kas_kelas.pembayaran[studentId]) db.kas_kelas.pembayaran[studentId] = {};
             
             if (nominal === 0) {
@@ -17653,7 +17858,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
             
             saveDB();
-            navigateTo('kas_kelas'); 
+            if (!quiet) {
+                navigateTo('kas_kelas'); 
+            }
         };
 
         window.tambahPengeluaranKas = () => {
@@ -18974,6 +19181,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 return;
             }
             const isSamePage = (window.currentPage === menuId);
+            if (window.currentPage && window.currentPage !== menuId && typeof window.flushAllPendingSaves === 'function') {
+                window.flushAllPendingSaves(true);
+            }
             const currentScrollPos = typeof mainScrollArea !== 'undefined' ? mainScrollArea.scrollTop : 0;
             
             window.currentPage = menuId;
@@ -19514,20 +19724,59 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 });
                 _normalizeKoreksiMapInDB(db);
             }
+            // Pulihkan seluruh perubahan db yang sempat diketik sebelum refresh/tutup tab (jika IDB belum sempat selesai)
+            let _recoveredPending = false;
+            try {
+                const pendingDbRaw = localStorage.getItem(_getDbPendingKey());
+                if (pendingDbRaw) {
+                    const pendingDbObj = JSON.parse(pendingDbRaw);
+                    if (pendingDbObj && pendingDbObj.full && pendingDbObj.db && typeof pendingDbObj.db === 'object') {
+                        db = pendingDbObj.db;
+                        _recoveredPending = true;
+                    } else if (pendingDbObj && pendingDbObj.partial && pendingDbObj.liteDb && typeof pendingDbObj.liteDb === 'object') {
+                        const baseDb = db;
+                        _restoreHeavyMediaFromBase(pendingDbObj.liteDb, baseDb);
+                        db = { ...baseDb, ...pendingDbObj.liteDb };
+                        _recoveredPending = true;
+                    }
+                    if (_recoveredPending) {
+                        if (Array.isArray(db.libur_dates)) {
+                            let obj = {};
+                            db.libur_dates.forEach(d => obj[d] = 'Libur');
+                            db.libur_dates = obj;
+                        }
+                        ['nilai', 'pengaturan_nilai', 'koreksi_ujian'].forEach(k => {
+                            if (Array.isArray(db[k])) {
+                                let newObj = {};
+                                for (let key in db[k]) {
+                                    if (db[k].hasOwnProperty(key) && key !== 'length') newObj[key] = db[k][key];
+                                }
+                                db[k] = newObj;
+                            }
+                        });
+                        _normalizeKoreksiMapInDB(db);
+                    }
+                }
+            } catch (e) {}
+
             // Pulihkan entri koreksi_ujian yang sempat diketik sebelum refresh/tutup tab (jika IDB belum sempat selesai)
             try {
                 const pendingRaw = localStorage.getItem(_getKoreksiPendingKey());
                 if (pendingRaw) {
                     const pendingData = JSON.parse(pendingRaw);
                     if (pendingData && pendingData.koreksi_ujian && typeof pendingData.koreksi_ujian === 'object') {
+                        if (!db.koreksi_ujian || typeof db.koreksi_ujian !== 'object') db.koreksi_ujian = {};
                         Object.keys(pendingData.koreksi_ujian).forEach(kKey => {
                             db.koreksi_ujian[kKey] = pendingData.koreksi_ujian[kKey];
                         });
                         _normalizeKoreksiMapInDB(db);
-                        await saveDB();
+                        _recoveredPending = true;
                     }
                 }
             } catch (e) {}
+            if (_recoveredPending) {
+                await saveDB();
+            }
             if(!db.hari_efektif) db.hari_efektif = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
             if(!db.attendance) {
                 db.attendance = {};
@@ -21333,7 +21582,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 window._navCooldown = true;
                 setTimeout(() => { window._navCooldown = false; }, 350);
             }
-            if (window.currentPage === 'koreksi_ujian' && pageId !== 'koreksi_ujian' && typeof window.flushKoreksiSave === 'function') {
+            if (window.currentPage && window.currentPage !== pageId && typeof window.flushAllPendingSaves === 'function') {
+                window.flushAllPendingSaves(true);
+            } else if (window.currentPage === 'koreksi_ujian' && pageId !== 'koreksi_ujian' && typeof window.flushKoreksiSave === 'function') {
                 window.flushKoreksiSave(true);
             }
 
@@ -21665,21 +21916,70 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             } catch (e) {}
         };
 
-        if (!window._koreksiLifecycleAttached) {
+        window.flushAllPendingSaves = (flushActiveInputs = true) => {
+            try {
+                if (typeof window.flushKoreksiSave === 'function') {
+                    window.flushKoreksiSave(flushActiveInputs);
+                }
+
+                if (flushActiveInputs && typeof document !== 'undefined') {
+                    const activeEl = document.activeElement;
+
+                    // 1. Data Siswa: commit editor sel yang sedang terbuka & timer simpan
+                    const siswaEditor = document.getElementById('siswa-cell-editor');
+                    if (siswaEditor && siswaEditor.parentNode && typeof window.commitSiswaCellEditor === 'function') {
+                        window.commitSiswaCellEditor(siswaEditor.parentNode, siswaEditor);
+                    }
+
+                    // 2. Nilai Siswa & Pengaturan Nilai yang sedang fokus
+                    if (activeEl && activeEl.tagName === 'INPUT') {
+                        if (activeEl.dataset && activeEl.dataset.studentId && activeEl.dataset.mapelId && activeEl.dataset.nilaiField && typeof window.simpanNilai === 'function') {
+                            window.simpanNilai(activeEl.dataset.studentId, activeEl.dataset.mapelId, activeEl.dataset.nilaiField, activeEl.value, activeEl);
+                        } else if (activeEl.dataset && activeEl.dataset.pengaturanMapel && activeEl.dataset.pengaturanField && typeof window.simpanPengaturanNilaiDraft === 'function') {
+                            window.simpanPengaturanNilaiDraft(activeEl.dataset.pengaturanMapel, activeEl.dataset.pengaturanField, activeEl.value);
+                        } else if (activeEl.dataset && activeEl.dataset.kasSid && activeEl.dataset.kasDate && typeof window.updateBayarKas === 'function') {
+                            window.updateBayarKas(activeEl.dataset.kasSid, activeEl.dataset.kasDate, activeEl.value, true);
+                        } else if (activeEl.id === 'kas-nominal' || activeEl.id === 'kas-tgl-mulai') {
+                            if (typeof window.simpanPengaturanKas === 'function') window.simpanPengaturanKas(true);
+                        }
+                    }
+
+                    // 3. Jurnal Mengajar: cell contenteditable yang sedang fokus
+                    if (activeEl && activeEl.dataset && activeEl.dataset.jurnalId && activeEl.dataset.jurnalField && typeof window.simpanJurnalGrid === 'function') {
+                        window.simpanJurnalGrid(activeEl.dataset.jurnalId, activeEl.dataset.jurnalField, activeEl.innerText, true);
+                    }
+                }
+
+                // 4. Flush timer Data Siswa yang masih tertunda
+                if (window._siswaSaveTimer) {
+                    clearTimeout(window._siswaSaveTimer);
+                    window._siswaSaveTimer = null;
+                    if (typeof saveDB === 'function') saveDB();
+                } else if (typeof db === 'object' && db) {
+                    // Selalu tulis snapshot sinkron + dorong antrean IDB jika ada pending
+                    if (localStorage.getItem(_getDbPendingKey()) && typeof saveDB === 'function') {
+                        saveDB();
+                    }
+                }
+            } catch (e) {}
+        };
+
+        if (!window._mwkLifecycleAttached) {
+            window._mwkLifecycleAttached = true;
             window._koreksiLifecycleAttached = true;
             if (typeof document !== 'undefined' && document.addEventListener) {
                 document.addEventListener('visibilitychange', () => {
-                    if (document.hidden && typeof window.flushKoreksiSave === 'function') {
-                        window.flushKoreksiSave(true);
+                    if (document.hidden && typeof window.flushAllPendingSaves === 'function') {
+                        window.flushAllPendingSaves(true);
                     }
                 });
             }
             if (typeof window.addEventListener === 'function') {
                 window.addEventListener('pagehide', () => {
-                    if (typeof window.flushKoreksiSave === 'function') window.flushKoreksiSave(true);
+                    if (typeof window.flushAllPendingSaves === 'function') window.flushAllPendingSaves(true);
                 });
                 window.addEventListener('beforeunload', () => {
-                    if (typeof window.flushKoreksiSave === 'function') window.flushKoreksiSave(true);
+                    if (typeof window.flushAllPendingSaves === 'function') window.flushAllPendingSaves(true);
                 });
             }
         }
