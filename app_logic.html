@@ -1651,23 +1651,23 @@
                             <div class="text-blue-200 text-[10px] font-semibold uppercase tracking-widest"><i class="far fa-calendar-alt mr-1"></i>JADWAL SAAT INI</div>
                         
                         <!-- Box Collapsible -->
-                        <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-lg shadow-lg cursor-pointer hover:bg-white/25 transition-all duration-300" onclick="document.getElementById('jadwal-dropdown-list').classList.toggle('hidden')">
+                        <div class="bg-white/15 border border-white/25 rounded-lg shadow-sm cursor-pointer hover:bg-white/20 transition-colors duration-150" onclick="document.getElementById('jadwal-dropdown-list').classList.toggle('hidden')">
                             
                             <!-- Jadwal Utama (Tampil Default) -->
                             <div class="flex items-center gap-2 px-2.5 py-1.5">
                                 <div class="bg-white/25 rounded text-[10px] font-bold px-1.5 py-0.5 text-blue-50 tracking-wide whitespace-nowrap shrink-0">${activeJadwal.jam}</div>
                                 <div class="font-bold text-xs text-white whitespace-nowrap overflow-hidden text-ellipsis flex-1" title="${activeJadwal.mapel}">${activeJadwal.mapel}</div>
-                                <i class="fas fa-chevron-down text-white/60 text-[10px] shrink-0 transition-transform" id="jadwal-chevron"></i>
+                                <i class="fas fa-chevron-down text-white/70 text-[10px] shrink-0" id="jadwal-chevron"></i>
                             </div>
                             
                             <!-- Jadwal Lainnya (Sembunyi Default) -->
-                            <div id="jadwal-dropdown-list" class="hidden border-t border-white/10 bg-black/10 rounded-b-lg px-1.5 py-1.5 max-h-[150px] overflow-y-auto custom-scrollbar">
+                            <div id="jadwal-dropdown-list" class="hidden border-t border-white/15 bg-blue-950/35 rounded-b-lg px-1.5 py-1.5 max-h-[150px] overflow-y-auto custom-scrollbar">
                                 ${otherJadwals.length > 0 ? otherJadwals.map(j => `
                                     <div class="flex items-center gap-2 py-1 px-1.5 hover:bg-white/10 rounded transition-colors">
-                                        <div class="bg-white/10 border border-white/5 rounded text-[9px] font-semibold px-1.5 py-0.5 text-blue-100 whitespace-nowrap shrink-0">${j.jam}</div>
+                                        <div class="bg-white/15 rounded text-[9px] font-semibold px-1.5 py-0.5 text-blue-100 whitespace-nowrap shrink-0">${j.jam}</div>
                                         <div class="text-[11px] font-medium text-blue-50 whitespace-nowrap overflow-hidden text-ellipsis flex-1" title="${j.mapel}">${j.mapel}</div>
                                     </div>
-                                `).join('') : '<div class="text-[10px] text-white/60 text-center py-1">Tidak ada mapel lain hari ini.</div>'}
+                                `).join('') : '<div class="text-[10px] text-white/70 text-center py-1">Tidak ada mapel lain hari ini.</div>'}
                             </div>
                         </div>
                     </div>
@@ -1676,35 +1676,34 @@
             }
 
             return `
-                <div class="rounded-2xl mb-5 text-white shadow-xl relative overflow-hidden" style="background:#1e40af; min-height:210px;">
+                <div class="rounded-2xl mb-5 text-white shadow-sm border border-blue-700/40 relative overflow-hidden" style="background:#1e40af; min-height:200px;">
 
                     ${db.pengaturan?.fotoSekolah ? `
                     <!-- Layer foto sekolah: tampil penuh, gradient biru dari kiri menutupi -->
                     <div class="absolute inset-0 pointer-events-none z-0">
-                        <img src="${window.getReliableImageUrl(db.pengaturan.fotoSekolah)}" class="absolute inset-0 w-full h-full object-cover object-center" alt="Foto Sekolah" style="opacity:0.9;">
+                        <img src="${window.getReliableImageUrl(db.pengaturan.fotoSekolah)}" class="absolute inset-0 w-full h-full object-cover object-center" alt="Foto Sekolah" style="opacity:0.88;">
                         <!-- Gradient halus biru menutupi kiri sampai kira-kira 55% -->
                         <div class="absolute inset-0" style="background: linear-gradient(to right, #1e3a8a 0%, #1e40af 30%, rgba(30,64,175,0.92) 45%, rgba(30,64,175,0.5) 62%, rgba(30,64,175,0) 80%);"></div>
-                        <!-- Sedikit gelap di atas agar teks terbaca -->
-                        <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0) 60%);"></div>
+                        <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 60%);"></div>
                     </div>
                     ` : `
-                    <div class="absolute inset-0 pointer-events-none z-0" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #3b82f6 100%);"></div>
+                    <div class="absolute inset-0 pointer-events-none z-0" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%);"></div>
                     <div class="absolute -top-6 -right-6 opacity-10 pointer-events-none z-0">
-                        <i class="fas fa-graduation-cap" style="font-size:9rem;"></i>
+                        <i class="fas fa-graduation-cap" style="font-size:8.5rem;"></i>
                     </div>
                     `}
 
                     <!-- Konten: flex-col di mobile (jadwal bawah teks), flex-row di desktop (jadwal kanan-bawah) -->
-                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between" style="min-height:210px; padding:1.5rem 1.25rem 1.25rem;">
+                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between" style="min-height:200px; padding:1.35rem 1.25rem 1.2rem;">
                         <!-- Kiri/Atas: badge + teks -->
                         <div class="flex flex-col justify-between md:max-w-[58%]">
                             <div>
-                                <div class="inline-flex items-center rounded-full px-4 py-1.5 text-sm font-semibold mb-3 shadow-sm" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.3); backdrop-filter:blur(8px);">
-                                    <div class="w-2 h-2 rounded-full bg-green-400 mr-2" style="box-shadow:0 0 0 3px rgba(74,222,128,0.3);"></div>
+                                <div class="inline-flex items-center rounded-full px-3.5 py-1 text-xs sm:text-sm font-semibold mb-3" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.28);">
+                                    <div class="w-2 h-2 rounded-full bg-green-400 mr-2"></div>
                                     ${settingSemester} ${settingTahunAjaran}
                                 </div>
-                                <h1 style="font-size:clamp(1.3rem,4vw,2.25rem); font-weight:800; line-height:1.2; text-shadow:0 2px 8px rgba(0,0,0,0.3); margin-bottom:0.5rem;">Halo, Selamat Datang<br>${namaUser} &#128075;</h1>
-                                <p style="color:rgba(255,255,255,0.9); font-size:0.95rem; font-weight:500; text-shadow:0 1px 4px rgba(0,0,0,0.3);">Berikut adalah ringkasan &amp; perkembangan <strong>Kelas ${settingKelas} (${sekolahUser})</strong> hari ini.</p>
+                                <h1 style="font-size:clamp(1.3rem,3.8vw,2.15rem); font-weight:800; line-height:1.2; margin-bottom:0.45rem;">Halo, Selamat Datang<br>${namaUser} &#128075;</h1>
+                                <p style="color:rgba(255,255,255,0.92); font-size:0.93rem; font-weight:500;">Berikut adalah ringkasan &amp; perkembangan <strong>Kelas ${settingKelas} (${sekolahUser})</strong> hari ini.</p>
                             </div>
                         </div>
                         <!-- Kanan/Bawah: jadwal menempel ke bawah -->
@@ -1716,29 +1715,24 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
                     <!-- Kartu Catatan Guru -->
-                    <div id="catatan-container" class="relative overflow-hidden bg-gradient-to-br from-amber-50 to-yellow-100 rounded-2xl p-4 md:p-5 shadow-md border border-yellow-200/80 flex flex-col h-full hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
-                        <div class="absolute -top-4 -right-4 w-20 h-20 bg-yellow-200/50 rounded-full blur-xl pointer-events-none"></div>
+                    <div id="catatan-container" class="relative overflow-hidden bg-amber-50/90 rounded-2xl p-4 md:p-5 shadow-sm border border-amber-200 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
                         ${window.renderCatatanGuruUI()}
                     </div>
 
                     <!-- Kartu Statistik Siswa - clickable to presensi -->
-                    <div onclick="navigateTo('presensi')" class="cursor-pointer relative overflow-hidden bg-gradient-to-br from-violet-600 via-purple-700 to-purple-900 rounded-2xl p-4 md:p-5 shadow-lg text-white flex flex-col gap-3 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
-                        <!-- Dekorasi latar -->
-                        <div class="absolute -top-4 -right-4 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
-                        <div class="absolute -bottom-6 -left-4 w-24 h-24 bg-purple-400/20 rounded-full blur-xl pointer-events-none"></div>
-
+                    <div onclick="navigateTo('presensi')" class="cursor-pointer relative overflow-hidden bg-gradient-to-br from-violet-700 to-purple-800 rounded-2xl p-4 md:p-5 shadow-sm border border-purple-700/40 text-white flex flex-col gap-3 hover:shadow-md transition-shadow duration-150">
                         <div class="relative flex items-center justify-between mb-0">
                             <div>
                                 <p class="text-purple-200 text-xs font-semibold uppercase tracking-widest">Statistik Kelas</p>
                                 <h3 class="text-white font-bold text-base mt-0.5">Kehadiran Hari Ini</h3>
                             </div>
-                            <div class="bg-white/15 p-2.5 rounded-lg shadow-inner backdrop-blur-sm border border-white/20">
+                            <div class="bg-white/15 p-2.5 rounded-xl border border-white/20">
                                 <i class="fas fa-users text-white text-base"></i>
                             </div>
                         </div>
 
                         <div class="relative flex flex-col gap-2">
-                            <div class="flex items-center justify-between bg-white/10 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/15 hover:bg-white/15 transition">
+                            <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 border border-white/15 hover:bg-white/15 transition-colors">
                                 <div class="flex items-center gap-2">
                                     <div class="w-7 h-7 rounded-md bg-white/20 flex items-center justify-center">
                                         <i class="fas fa-user-graduate text-[10px] text-white"></i>
@@ -1747,18 +1741,18 @@
                                 </div>
                                 <span class="text-base font-extrabold text-white bg-white/20 px-2 py-0.5 rounded-md">${totalSiswa}</span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/10 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/15 hover:bg-white/15 transition">
+                            <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 border border-white/15 hover:bg-white/15 transition-colors">
                                 <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-md bg-green-400/30 flex items-center justify-center">
+                                    <div class="w-7 h-7 rounded-md bg-green-400/25 flex items-center justify-center">
                                         <i class="fas fa-check text-[10px] text-green-300"></i>
                                     </div>
                                     <span class="text-sm font-medium text-purple-100">Hadir Hari Ini</span>
                                 </div>
                                 <span class="text-base font-extrabold text-green-300 bg-green-400/20 px-2 py-0.5 rounded-md">${totalHadir}</span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/10 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/15 hover:bg-white/15 transition">
+                            <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 border border-white/15 hover:bg-white/15 transition-colors">
                                 <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-md bg-yellow-400/30 flex items-center justify-center">
+                                    <div class="w-7 h-7 rounded-md bg-yellow-400/25 flex items-center justify-center">
                                         <i class="fas fa-user-minus text-[10px] text-yellow-300"></i>
                                     </div>
                                     <span class="text-sm font-medium text-purple-100">Sakit / Izin / Alpa</span>
@@ -1769,8 +1763,8 @@
                     </div>
 
                     <!-- Kartu Tautan Cepat -->
-                    <div id="tautan-container" class="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-4 md:p-5 shadow-md border border-emerald-100 flex flex-col h-full hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-t-2xl"></div>
+                    <div id="tautan-container" class="relative overflow-hidden bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-emerald-200 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500 rounded-t-2xl"></div>
                         ${window.renderTautanCepatUI()}
                     </div>
                 </div>
@@ -1779,37 +1773,29 @@
                     <!-- Kolom Kiri: Saldo -->
                     <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
                         <!-- Saldo Pembayaran (Diatas) -->
-                        <div onclick="navigateTo('pembayaran_kelas')" class="cursor-pointer bg-gradient-to-br from-blue-500 to-blue-700 rounded-2xl p-5 md:p-6 shadow-xl hover:-translate-y-1 transition-all duration-300 flex-1 flex flex-col justify-center relative overflow-hidden group border border-blue-400/30">
-                            <!-- Wavy Background Decoration -->
-                            <div class="absolute -right-[20%] -top-[40%] w-[80%] h-[120%] bg-white/10 rounded-full blur-2xl transform rotate-12"></div>
-                            <div class="absolute -left-[10%] -bottom-[30%] w-[60%] h-[80%] bg-black/10 rounded-full blur-xl"></div>
-                            
-                            <!-- 3D Ornament Simulation -->
-                            <div class="absolute -bottom-2 -right-2 transform group-hover:scale-110 group-hover:-translate-y-2 transition-transform duration-500 origin-bottom-right drop-shadow-2xl opacity-90">
-                                <i class="fas fa-wallet text-8xl text-blue-400/80 mix-blend-screen transform -rotate-12"></i>
-                                <div class="absolute bottom-6 left-2 bg-yellow-400 w-8 h-8 rounded-full border-2 border-yellow-200 flex items-center justify-center shadow-lg transform rotate-12">
-                                    <i class="fas fa-dollar-sign text-yellow-600 text-sm"></i>
-                                </div>
+                        <div onclick="navigateTo('pembayaran_kelas')" class="cursor-pointer bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow duration-150 flex-1 flex flex-col justify-center relative overflow-hidden border border-blue-500/40">
+                            <div class="absolute -bottom-2 -right-2 opacity-15 pointer-events-none">
+                                <i class="fas fa-wallet text-7xl text-white"></i>
                             </div>
 
                             <div class="relative z-10 h-full flex flex-col justify-between gap-4">
                                 <!-- Header -->
                                 <div class="flex justify-between items-start">
                                     <div class="flex items-center gap-2 text-white">
-                                        <i class="fas fa-wallet text-lg drop-shadow-sm"></i>
-                                        <span class="text-xs font-bold tracking-widest uppercase drop-shadow-sm">Pembayaran Kelas</span>
+                                        <i class="fas fa-wallet text-lg"></i>
+                                        <span class="text-xs font-bold tracking-widest uppercase">Pembayaran Kelas</span>
                                     </div>
-                                    <div class="w-8 h-8 rounded-lg bg-white/20 border border-white/30 flex items-center justify-center text-white backdrop-blur-md shadow-sm">
+                                    <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-white">
                                         <i class="fas fa-file-invoice text-sm"></i>
                                     </div>
                                 </div>
                                 
                                 <!-- Nominal & Badge -->
                                 <div>
-                                    <h3 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight drop-shadow-md">Rp ${saldoPembayaranGlobal.toLocaleString('id-ID')}</h3>
-                                    <div class="inline-flex items-center gap-2 bg-[#c8102e]/60 backdrop-blur-sm border border-red-500/30 text-white text-[11px] font-bold mt-3 px-3 py-1.5 rounded-full shadow-inner">
-                                        <span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
-                                            <i class="fas fa-arrow-down text-[#c8102e] text-[9px]"></i>
+                                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Rp ${saldoPembayaranGlobal.toLocaleString('id-ID')}</h3>
+                                    <div class="inline-flex items-center gap-2 bg-red-800/80 border border-red-400/30 text-white text-[11px] font-bold mt-3 px-3 py-1 rounded-full">
+                                        <span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
+                                            <i class="fas fa-arrow-down text-red-700 text-[9px]"></i>
                                         </span>
                                         <span>Kurang: Rp ${tunggakanPembayaranGlobal.toLocaleString('id-ID')}</span>
                                     </div>
@@ -1818,38 +1804,29 @@
                         </div>
                         
                         <!-- Saldo Kas Kelas (Dibawah) -->
-                        <div onclick="navigateTo('kas_kelas')" class="cursor-pointer bg-gradient-to-br from-emerald-500 to-teal-700 rounded-2xl p-5 md:p-6 shadow-xl hover:-translate-y-1 transition-all duration-300 flex-1 flex flex-col justify-center relative overflow-hidden group border border-emerald-400/30">
-                            <!-- Wavy Background Decoration -->
-                            <div class="absolute -right-[10%] -top-[30%] w-[70%] h-[120%] bg-white/10 rounded-full blur-2xl transform rotate-[20deg]"></div>
-                            <div class="absolute -left-[20%] -bottom-[40%] w-[80%] h-[90%] bg-black/10 rounded-[100%] blur-xl transform -rotate-[15deg]"></div>
-
-                            <!-- 3D Ornament Simulation -->
-                            <div class="absolute -bottom-4 -right-1 transform group-hover:scale-110 group-hover:-translate-y-1 transition-transform duration-500 origin-bottom-right drop-shadow-2xl opacity-90">
-                                <i class="fas fa-money-bill-wave text-8xl text-emerald-300/80 mix-blend-screen transform -rotate-6"></i>
-                                <div class="absolute bottom-4 right-10 flex space-x-[-12px]">
-                                    <div class="bg-yellow-400 w-7 h-7 rounded-full border-2 border-yellow-200 flex items-center justify-center shadow-md"><i class="fas fa-rupiah-sign text-yellow-600 text-xs"></i></div>
-                                    <div class="bg-yellow-400 w-7 h-7 rounded-full border-2 border-yellow-200 flex items-center justify-center shadow-lg transform -translate-y-1"><i class="fas fa-rupiah-sign text-yellow-600 text-xs"></i></div>
-                                </div>
+                        <div onclick="navigateTo('kas_kelas')" class="cursor-pointer bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow duration-150 flex-1 flex flex-col justify-center relative overflow-hidden border border-emerald-500/40">
+                            <div class="absolute -bottom-2 -right-2 opacity-15 pointer-events-none">
+                                <i class="fas fa-money-bill-wave text-7xl text-white"></i>
                             </div>
 
                             <div class="relative z-10 h-full flex flex-col justify-between gap-4">
                                 <!-- Header -->
                                 <div class="flex justify-between items-start">
                                     <div class="flex items-center gap-2 text-white">
-                                        <i class="fas fa-hand-holding-usd text-lg drop-shadow-sm"></i>
-                                        <span class="text-xs font-bold tracking-widest uppercase drop-shadow-sm">Kas Kelas</span>
+                                        <i class="fas fa-hand-holding-usd text-lg"></i>
+                                        <span class="text-xs font-bold tracking-widest uppercase">Kas Kelas</span>
                                     </div>
-                                    <div class="w-8 h-8 rounded-lg bg-white/20 border border-white/30 flex items-center justify-center text-white backdrop-blur-md shadow-sm">
+                                    <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-white">
                                         <i class="fas fa-file-alt text-sm"></i>
                                     </div>
                                 </div>
                                 
                                 <!-- Nominal & Badge -->
                                 <div>
-                                    <h3 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight drop-shadow-md">Rp ${saldoKasGlobal.toLocaleString('id-ID')}</h3>
-                                    <div class="inline-flex items-center gap-2 bg-[#a67a0a] border border-yellow-600 text-white text-[11px] font-bold mt-3 px-3 py-1.5 rounded-full shadow-inner">
+                                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Rp ${saldoKasGlobal.toLocaleString('id-ID')}</h3>
+                                    <div class="inline-flex items-center gap-2 bg-amber-700/90 border border-yellow-400/30 text-white text-[11px] font-bold mt-3 px-3 py-1 rounded-full">
                                         <span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
-                                            <i class="fas fa-arrow-down text-[#a67a0a] text-[9px]"></i>
+                                            <i class="fas fa-arrow-down text-amber-700 text-[9px]"></i>
                                         </span>
                                         <span>Kurang: Rp ${tunggakanKasGlobal.toLocaleString('id-ID')}</span>
                                     </div>
@@ -1860,62 +1837,62 @@
                     
                     <!-- Kolom Kanan: Aktivitas Terbaru -->
                     <div class="lg:col-span-7 xl:col-span-8 flex flex-col">
-                        <div class="relative bg-slate-50/30 rounded-2xl p-4 md:p-6 shadow-sm border border-slate-200/60 hover:shadow-md transition-all duration-300 flex-1 h-full overflow-hidden flex flex-col group" id="aktivitas-container">
-                            <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-400 via-indigo-500 to-purple-500 opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                        <div class="relative bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow duration-150 flex-1 h-full overflow-hidden flex flex-col" id="aktivitas-container">
+                            <div class="absolute top-0 left-0 w-full h-1 bg-indigo-500"></div>
                             ${window.renderAktivitasTerbaruUI()}
                         </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 print-hide">
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-indigo-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6 print-hide">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-blue-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Distribusi</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Siswa Berdasarkan Umur</h4>
                             </div>
-                            <div class="bg-indigo-50 text-indigo-500 p-2.5 rounded-xl border border-indigo-100 group-hover:bg-indigo-100 transition">
+                            <div class="bg-indigo-50 text-indigo-500 p-2.5 rounded-xl border border-indigo-100">
                                 <i class="fas fa-chart-bar text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartUmur"></canvas>
                         </div>
                     </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-400 to-rose-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-rose-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Distribusi</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Siswa Berdasarkan Gender</h4>
                             </div>
-                            <div class="bg-pink-50 text-pink-500 p-2.5 rounded-xl border border-pink-100 group-hover:bg-pink-100 transition">
+                            <div class="bg-pink-50 text-pink-500 p-2.5 rounded-xl border border-pink-100">
                                 <i class="fas fa-venus-mars text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartGender"></canvas>
                         </div>
                     </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Rekap Bulan Ini</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Kehadiran ${namaBulanTahun}</h4>
                             </div>
-                            <div class="bg-emerald-50 text-emerald-500 p-2.5 rounded-xl border border-emerald-100 group-hover:bg-emerald-100 transition">
+                            <div class="bg-emerald-50 text-emerald-500 p-2.5 rounded-xl border border-emerald-100">
                                 <i class="fas fa-chart-pie text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartAttendance"></canvas>
                         </div>
                     </div>
                 </div>
                 
-                <div class="mb-4 flex flex-wrap items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-gray-100 print-hide gap-4">
+                <div class="mb-4 flex flex-wrap items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200 print-hide gap-4">
                     <h3 class="font-bold text-gray-800"><i class="fas fa-filter text-blue-500 mr-2"></i>Filter Grafik Mapel</h3>
                     <div class="flex items-center gap-2">
                         <button onclick="window.prevDashboardMapel()" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition" title="Mapel Sebelumnya">
@@ -1929,40 +1906,40 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 print-hide">
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-indigo-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6 print-hide">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-indigo-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Statistik Koreksi</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Rata-Rata Koreksi Ujian per Mapel</h4>
                             </div>
-                            <div class="bg-indigo-50 text-indigo-500 p-2.5 rounded-xl border border-indigo-100 group-hover:bg-indigo-100 transition">
+                            <div class="bg-indigo-50 text-indigo-500 p-2.5 rounded-xl border border-indigo-100">
                                 <i class="fas fa-chart-line text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartKoreksiUjian"></canvas>
                         </div>
                     </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-400 to-rose-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-rose-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Statistik Buku Nilai</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})</h4>
                             </div>
-                            <div class="bg-pink-50 text-pink-500 p-2.5 rounded-xl border border-pink-100 group-hover:bg-pink-100 transition">
+                            <div class="bg-pink-50 text-pink-500 p-2.5 rounded-xl border border-pink-100">
                                 <i class="fas fa-chart-line text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartNilaiSiswa"></canvas>
                         </div>
                     </div>
                 </div>
                 
-                <div class="mb-4 flex flex-wrap items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-gray-100 print-hide gap-4">
+                <div class="mb-4 flex flex-wrap items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200 print-hide gap-4">
                     <h3 class="font-bold text-gray-800"><i class="fas fa-user-graduate text-blue-500 mr-2"></i>Filter Grafik Siswa</h3>
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="flex items-center gap-1 border-r-2 pr-3 mr-1 border-gray-100">
@@ -1995,34 +1972,34 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 print-hide">
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-400 to-red-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6 print-hide">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-orange-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Tren Nilai Siswa</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Tren Ujian (STS 1 - SAT)</h4>
                             </div>
-                            <div class="bg-orange-50 text-orange-500 p-2.5 rounded-xl border border-orange-100 group-hover:bg-orange-100 transition">
+                            <div class="bg-orange-50 text-orange-500 p-2.5 rounded-xl border border-orange-100">
                                 <i class="fas fa-chart-line text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartTrenNilaiSiswa"></canvas>
                         </div>
                     </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-6 shadow-md border border-gray-100 flex flex-col items-center hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-400 to-fuchsia-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-5">
+                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-purple-500 rounded-t-2xl"></div>
+                        <div class="w-full flex items-center justify-between mb-4">
                             <div>
                                 <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Statistik Siswa</p>
                                 <h4 class="font-bold text-gray-800 text-base mt-0.5">Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})</h4>
                             </div>
-                            <div class="bg-purple-50 text-purple-500 p-2.5 rounded-xl border border-purple-100 group-hover:bg-purple-100 transition">
+                            <div class="bg-purple-50 text-purple-500 p-2.5 rounded-xl border border-purple-100">
                                 <i class="fas fa-chart-line text-base"></i>
                             </div>
                         </div>
-                        <div class="w-full h-[320px] relative">
+                        <div class="w-full h-[300px] relative">
                             <canvas id="chartRataNilaiSiswa"></canvas>
                         </div>
                     </div>
@@ -2078,6 +2055,11 @@
         
         window.renderDashboardCharts = () => {
             if (!window.Chart) return;
+            try {
+                if (Chart.defaults && Chart.defaults.animation !== false) {
+                    Chart.defaults.animation.duration = 150;
+                }
+            } catch (_) {}
             
             const formatTooltipNames = (names) => {
                 if(!names || names.length === 0) return ['-'];
@@ -18119,6 +18101,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <option value="groq" selected>Groq (Llama 3.3)</option>
                             <option value="gemini">Google Gemini</option>
                             <option value="mistral">Mistral AI (Large)</option>
+                            <option value="deepseek">DeepSeek AI</option>
                         </select>
                     </div>
                     <button onclick="window.submitGeneratorSoal()" id="btn-generate-soal" class="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 flex items-center justify-center gap-2">
@@ -18381,7 +18364,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     }
                     // Pesan yang lebih ramah jika API sedang error 503 / High Demand
                     if (errMsg.includes('503') || errMsg.includes('experiencing high demand')) {
-                        errMsg = 'Layanan ' + (apiProvider === 'gemini' ? 'Google Gemini' : (apiProvider === 'mistral' ? 'Mistral AI' : 'AI')) + ' sedang penuh (High Demand). Silakan coba lagi beberapa saat lagi atau ganti pilihan Model API Anda.';
+                        const providerLabel = apiProvider === 'gemini' ? 'Google Gemini' : (apiProvider === 'mistral' ? 'Mistral AI' : (apiProvider === 'deepseek' ? 'DeepSeek AI' : 'AI'));
+                        errMsg = 'Layanan ' + providerLabel + ' sedang penuh (High Demand). Silakan coba lagi beberapa saat lagi atau ganti pilihan Model API Anda.';
                     }
                     Swal.fire('Gagal', errMsg, 'error');
                 }
@@ -18712,18 +18696,22 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     </div>
                     <div class="md:col-span-3">
                         <label class="block text-sm font-semibold text-gray-700 mb-3">Pilih AI Engine</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <label class="flex items-center gap-3 cursor-pointer p-4 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <label class="flex items-center gap-3 cursor-pointer p-3.5 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
                                 <input type="radio" name="modul-ai-engine" value="groq" checked class="w-5 h-5 text-blue-600 focus:ring-blue-500">
-                                <span class="text-slate-800 font-medium">AI 1 (Groq Llama 3)</span>
+                                <span class="text-slate-800 font-medium text-sm">AI 1 (Groq Llama 3)</span>
                             </label>
-                            <label class="flex items-center gap-3 cursor-pointer p-4 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
+                            <label class="flex items-center gap-3 cursor-pointer p-3.5 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
                                 <input type="radio" name="modul-ai-engine" value="gemini" class="w-5 h-5 text-blue-600 focus:ring-blue-500">
-                                <span class="text-slate-800 font-medium">AI 2 (Gemini Flash)</span>
+                                <span class="text-slate-800 font-medium text-sm">AI 2 (Gemini Flash)</span>
                             </label>
-                            <label class="flex items-center gap-3 cursor-pointer p-4 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
+                            <label class="flex items-center gap-3 cursor-pointer p-3.5 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
                                 <input type="radio" name="modul-ai-engine" value="mistral" class="w-5 h-5 text-blue-600 focus:ring-blue-500">
-                                <span class="text-slate-800 font-medium">AI 3 (Mistral AI)</span>
+                                <span class="text-slate-800 font-medium text-sm">AI 3 (Mistral AI)</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-3.5 border border-slate-200 rounded-xl hover:bg-blue-50 transition w-full">
+                                <input type="radio" name="modul-ai-engine" value="deepseek" class="w-5 h-5 text-blue-600 focus:ring-blue-500">
+                                <span class="text-slate-800 font-medium text-sm">AI 4 (DeepSeek AI)</span>
                             </label>
                         </div>
                     </div>
