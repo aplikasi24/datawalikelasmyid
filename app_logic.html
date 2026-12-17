@@ -5272,14 +5272,14 @@ ${formatInstruction}`;
                     td.focus();
                     return;
                 }
-                if (ev.key === 'Enter' || ev.key === 'Tab' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+                if (ev.key === 'Enter' || ev.key === 'Tab' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown' || ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
                     ev.preventDefault();
                     ev.stopPropagation();
                     window.commitSiswaCellEditor(td, editor);
                     window.handleSiswaGridNav(ev, td);
                     return;
                 }
-                ev.stopPropagation(); // ArrowLeft/ArrowRight & pengetikan biasa tetap berjalan mulus di dalam editor
+                ev.stopPropagation(); // Pengetikan biasa tetap berjalan mulus di dalam editor
             };
 
             editor.focus();
@@ -11932,66 +11932,54 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 guru: (idxInLayout) => {
                     const isSelected = (window._depanSelectedElement === 'guru');
                     return `
-                        <div class="bg-amber-50 border ${isSelected ? 'border-amber-500 ring-2 ring-amber-200 z-10' : 'border-amber-200 hover:border-amber-300'} rounded-lg p-2 text-center text-xs font-bold text-amber-900 relative transition select-none cursor-pointer" onclick="window.handleDepanElementClick('guru')" title="Klik untuk menukar posisi">
-                            <div class="flex items-center justify-between mb-1 print-hide">
-                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('guru', -1);" class="w-5 h-5 rounded bg-white hover:bg-amber-200 text-amber-800 flex items-center justify-center text-[10px] font-bold shadow-2xs transition cursor-pointer ${idxInLayout === 0 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kiri" ${idxInLayout === 0 ? 'disabled' : ''}>
+                        <div class="flex-1 min-w-[130px] max-w-[190px] bg-gradient-to-b from-amber-50 to-orange-50 border ${isSelected ? 'border-amber-500 ring-2 ring-amber-200 z-10' : 'border-amber-200 hover:border-amber-300'} rounded-2xl px-3 py-4 text-center shadow-sm relative transition select-none cursor-pointer flex flex-col items-center justify-center gap-2" onclick="window.handleDepanElementClick('guru')" title="Klik untuk menukar posisi">
+                            <div class="w-full flex items-center justify-between print-hide">
+                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('guru', -1);" class="w-5 h-5 rounded bg-white hover:bg-amber-200 text-amber-800 flex items-center justify-center text-[10px] font-bold transition cursor-pointer ${idxInLayout === 0 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kiri" ${idxInLayout === 0 ? 'disabled' : ''}>
                                     <i class="fas fa-chevron-left"></i>
                                 </button>
-                                <span class="text-[9px] uppercase tracking-wider text-amber-800 font-extrabold flex items-center gap-1">
-                                    <i class="fas fa-chalkboard-teacher text-amber-600"></i> Meja Guru
-                                </span>
-                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('guru', 1);" class="w-5 h-5 rounded bg-white hover:bg-amber-200 text-amber-800 flex items-center justify-center text-[10px] font-bold shadow-2xs transition cursor-pointer ${idxInLayout === 2 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kanan" ${idxInLayout === 2 ? 'disabled' : ''}>
+                                <span class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-lg shadow-inner"><i class="fas fa-chalkboard-teacher"></i></span>
+                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('guru', 1);" class="w-5 h-5 rounded bg-white hover:bg-amber-200 text-amber-800 flex items-center justify-center text-[10px] font-bold transition cursor-pointer ${idxInLayout === 2 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kanan" ${idxInLayout === 2 ? 'disabled' : ''}>
                                     <i class="fas fa-chevron-right"></i>
                                 </button>
                             </div>
-                            <div class="py-1">
-                                <span class="block font-black text-amber-950">${p.nama || 'Wali Kelas'}</span>
-                                <span class="text-[10px] text-amber-700 font-medium">Meja Guru</span>
-                            </div>
+                            <span class="block font-bold text-amber-900 text-sm leading-tight">${p.nama || 'Wali Kelas'}</span>
+                            <span class="text-[10px] text-amber-600 font-semibold uppercase tracking-wide">Meja Guru</span>
                         </div>
                     `;
                 },
                 papan: (idxInLayout) => {
                     const isSelected = (window._depanSelectedElement === 'papan');
                     return `
-                        <div class="md:col-span-2 bg-emerald-800 border ${isSelected ? 'border-amber-400 ring-2 ring-amber-200 z-10' : 'border-emerald-900'} rounded-lg p-2 text-center text-white font-bold tracking-wider text-xs relative transition select-none cursor-pointer" onclick="window.handleDepanElementClick('papan')" title="Klik untuk menukar posisi">
-                            <div class="flex items-center justify-between mb-1 print-hide">
-                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('papan', -1);" class="w-5 h-5 rounded bg-emerald-800 hover:bg-emerald-700 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs transition cursor-pointer ${idxInLayout === 0 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kiri" ${idxInLayout === 0 ? 'disabled' : ''}>
+                        <div class="flex-1 min-w-[240px] max-w-[420px] bg-gradient-to-b from-emerald-700 to-emerald-800 border ${isSelected ? 'border-amber-400 ring-2 ring-amber-200 z-10' : 'border-emerald-900'} rounded-2xl px-3 py-4 text-center text-white shadow-md relative transition select-none cursor-pointer flex flex-col items-center justify-center gap-2" onclick="window.handleDepanElementClick('papan')" title="Klik untuk menukar posisi">
+                            <div class="w-full flex items-center justify-between print-hide">
+                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('papan', -1);" class="w-5 h-5 rounded bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer ${idxInLayout === 0 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kiri" ${idxInLayout === 0 ? 'disabled' : ''}>
                                     <i class="fas fa-chevron-left"></i>
                                 </button>
-                                <span class="text-[9px] uppercase tracking-wider text-emerald-300 font-extrabold flex items-center gap-1">
-                                    <i class="fas fa-chalkboard text-emerald-300"></i> Papan Tulis
-                                </span>
-                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('papan', 1);" class="w-5 h-5 rounded bg-emerald-800 hover:bg-emerald-700 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs transition cursor-pointer ${idxInLayout === 2 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kanan" ${idxInLayout === 2 ? 'disabled' : ''}>
+                                <span class="w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center text-lg"><i class="fas fa-chalkboard"></i></span>
+                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('papan', 1);" class="w-5 h-5 rounded bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer ${idxInLayout === 2 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kanan" ${idxInLayout === 2 ? 'disabled' : ''}>
                                     <i class="fas fa-chevron-right"></i>
                                 </button>
                             </div>
-                            <div class="py-1 flex items-center justify-center gap-2">
-                                <i class="fas fa-chalkboard text-emerald-300 text-sm"></i>
-                                <span class="tracking-widest uppercase">PAPAN TULIS & LAYAR PROYEKTOR</span>
-                            </div>
+                            <span class="tracking-widest uppercase font-bold text-sm">Papan Tulis</span>
+                            <span class="text-[10px] text-emerald-200 font-semibold uppercase tracking-wider">Layar Proyektor</span>
                         </div>
                     `;
                 },
                 pintu: (idxInLayout) => {
                     const isSelected = (window._depanSelectedElement === 'pintu');
                     return `
-                        <div class="bg-slate-100 border ${isSelected ? 'border-amber-500 ring-2 ring-amber-200 z-10' : 'border-slate-300 hover:border-slate-400'} rounded-lg p-2 text-center text-xs font-bold text-slate-700 relative transition select-none cursor-pointer" onclick="window.handleDepanElementClick('pintu')" title="Klik untuk menukar posisi">
-                            <div class="flex items-center justify-between mb-1 print-hide">
-                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('pintu', -1);" class="w-5 h-5 rounded bg-white hover:bg-slate-300 text-slate-800 flex items-center justify-center text-[10px] font-bold shadow-2xs transition cursor-pointer ${idxInLayout === 0 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kiri" ${idxInLayout === 0 ? 'disabled' : ''}>
+                        <div class="flex-1 min-w-[130px] max-w-[190px] bg-gradient-to-b from-slate-50 to-slate-100 border ${isSelected ? 'border-amber-500 ring-2 ring-amber-200 z-10' : 'border-slate-300 hover:border-slate-400'} rounded-2xl px-3 py-4 text-center shadow-sm relative transition select-none cursor-pointer flex flex-col items-center justify-center gap-2" onclick="window.handleDepanElementClick('pintu')" title="Klik untuk menukar posisi">
+                            <div class="w-full flex items-center justify-between print-hide">
+                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('pintu', -1);" class="w-5 h-5 rounded bg-white hover:bg-slate-300 text-slate-800 flex items-center justify-center text-[10px] font-bold transition cursor-pointer ${idxInLayout === 0 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kiri" ${idxInLayout === 0 ? 'disabled' : ''}>
                                     <i class="fas fa-chevron-left"></i>
                                 </button>
-                                <span class="text-[9px] uppercase tracking-wider text-slate-600 font-extrabold flex items-center gap-1">
-                                    <i class="fas fa-door-open text-slate-600"></i> Pintu Kelas
-                                </span>
-                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('pintu', 1);" class="w-5 h-5 rounded bg-white hover:bg-slate-300 text-slate-800 flex items-center justify-center text-[10px] font-bold shadow-2xs transition cursor-pointer ${idxInLayout === 2 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kanan" ${idxInLayout === 2 ? 'disabled' : ''}>
+                                <span class="w-12 h-12 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-lg shadow-inner"><i class="fas fa-door-open"></i></span>
+                                <button type="button" onclick="event.stopPropagation(); window.moveDepanElement('pintu', 1);" class="w-5 h-5 rounded bg-white hover:bg-slate-300 text-slate-800 flex items-center justify-center text-[10px] font-bold transition cursor-pointer ${idxInLayout === 2 ? 'opacity-30 cursor-not-allowed' : ''}" title="Geser ke Kanan" ${idxInLayout === 2 ? 'disabled' : ''}>
                                     <i class="fas fa-chevron-right"></i>
                                 </button>
                             </div>
-                            <div class="py-1">
-                                <span class="block font-black text-slate-800">Pintu Masuk / Keluar</span>
-                                <span class="text-[10px] text-slate-500 font-medium">Akses Kelas</span>
-                            </div>
+                            <span class="block font-bold text-slate-800 text-sm leading-tight">Pintu Masuk / Keluar</span>
+                            <span class="text-[10px] text-slate-500 font-semibold uppercase tracking-wide">Akses Kelas</span>
                         </div>
                     `;
                 }
@@ -12419,8 +12407,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             </div>
                         ` : ''}
 
-                        <!-- Depan Kelas: Grid 4 Kolom Sesuai Urutan d.layout_depan -->
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
+                        <!-- Depan Kelas: Kartu rata tengah sesuai urutan d.layout_depan -->
+                        <div class="flex flex-wrap items-stretch justify-center gap-3 max-w-3xl mx-auto">
                             ${depanElementsHtml}
                         </div>
 
