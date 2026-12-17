@@ -1687,61 +1687,62 @@
                         <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 60%);"></div>
                     </div>
                     ` : `
-                    <div class="absolute inset-0 pointer-events-none z-0" style="background: linear-gradient(135deg, #2563eb 0%, #3b82f6 45%, #4f46e5 100%);"></div>
+                    <div class="absolute inset-0 pointer-events-none z-0" style="background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #4f46e5 100%);"></div>
+                    <div class="absolute -right-10 -top-10 w-56 h-56 rounded-full pointer-events-none z-0" style="background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 70%);"></div>
                     <div class="absolute -top-4 -right-4 opacity-15 pointer-events-none z-0 text-white">
                         <i class="fas fa-graduation-cap" style="font-size:8.5rem;"></i>
                     </div>
                     `}
 
                     <!-- Konten Hero Banner -->
-                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between md:items-end" style="min-height:175px; padding:1.4rem 1.5rem 1.25rem;">
+                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between md:items-end gap-4" style="min-height:176px; padding:1.5rem 1.65rem 1.35rem;">
                         <div class="flex flex-col justify-between md:max-w-[66%]">
                             <div>
-                                <h1 style="font-size:clamp(1.25rem,3vw,1.85rem); font-weight:800; line-height:1.22; margin-bottom:0.4rem;">Halo, Selamat Datang<br>${namaUser} &#128075;</h1>
-                                <p style="color:rgba(255,255,255,0.9); font-size:0.86rem; font-weight:500;">Berikut adalah ringkasan &amp; perkembangan <strong>Kelas ${settingKelas} (${sekolahUser})</strong> hari ini.</p>
+                                <h1 style="font-size:clamp(1.3rem,3vw,1.9rem); font-weight:800; line-height:1.22; letter-spacing:-0.015em; margin-bottom:0.4rem;">Halo, Selamat Datang<br>${namaUser} &#128075;</h1>
+                                <p style="color:rgba(255,255,255,0.9); font-size:0.875rem; font-weight:500;">Berikut adalah ringkasan &amp; perkembangan <strong>Kelas ${settingKelas} (${sekolahUser})</strong> hari ini.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 mt-4">
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
                                     <i class="far fa-calendar-alt text-[10px]"></i> ${settingSemester} ${settingTahunAjaran}
                                 </span>
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
                                     <i class="fas fa-chalkboard-teacher text-[10px]"></i> Wali Kelas ${settingKelas}
                                 </span>
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
                                     <i class="fas fa-users text-[10px]"></i> ${totalSiswa} Siswa Terdaftar
                                 </span>
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
                                     <i class="far fa-check-circle text-[10px]"></i> ${totalSiswa > 0 ? Math.round((totalHadir / totalSiswa) * 100) : 0}% Kehadiran Hari Ini
                                 </span>
                             </div>
                         </div>
-                        <div class="flex flex-col justify-end shrink-0 mt-4 md:mt-0 md:max-w-[34%]">
+                        <div class="flex flex-col justify-end shrink-0 mt-2 md:mt-0 md:max-w-[34%]">
                             ${jadwalHtml}
                         </div>
                     </div>
                 </div>
 
                 <!-- Baris 1: 4 Kartu Statistik & Catatan -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch mb-5">
                     <!-- Kartu 1: Statistik Kelas / Kehadiran Hari Ini -->
-                    <div onclick="navigateTo('presensi')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow duration-150">
+                    <div onclick="navigateTo('presensi')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
                         <div class="flex items-start justify-between">
                             <div>
                                 <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Statistik Kelas</p>
                                 <h3 class="text-slate-800 font-bold text-sm mt-0.5">Kehadiran Hari Ini</h3>
                             </div>
-                            <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
                                 <i class="fas fa-users text-xs"></i>
                             </div>
                         </div>
-                        <div class="flex flex-col gap-1.5 text-xs">
-                            <div class="flex items-center justify-between py-1">
+                        <div class="flex flex-col divide-y divide-slate-100 text-xs">
+                            <div class="flex items-center justify-between py-1.5">
                                 <span class="flex items-center gap-2 text-slate-600 font-medium">
                                     <i class="fas fa-user-friends text-slate-400 w-3.5 text-center"></i> Total Siswa
                                 </span>
                                 <span class="font-bold text-slate-800">${totalSiswa}</span>
                             </div>
-                            <div class="flex items-center justify-between py-1">
+                            <div class="flex items-center justify-between py-1.5">
                                 <span class="flex items-center gap-2 text-slate-600 font-medium">
                                     <i class="far fa-check-circle text-emerald-500 w-3.5 text-center"></i> Hadir Hari Ini
                                 </span>
@@ -1750,7 +1751,7 @@
                                     <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">(${totalSiswa > 0 ? Math.round((totalHadir / totalSiswa) * 100) : 0}%)</span>
                                 </span>
                             </div>
-                            <div class="flex items-center justify-between py-1">
+                            <div class="flex items-center justify-between py-1.5">
                                 <span class="flex items-center gap-2 text-slate-600 font-medium">
                                     <i class="far fa-pause-circle text-slate-400 w-3.5 text-center"></i> Sakit / Izin / Alpa
                                 </span>
@@ -1760,13 +1761,16 @@
                     </div>
 
                     <!-- Kartu 2: Pembayaran Kelas -->
-                    <div onclick="navigateTo('pembayaran_kelas')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow duration-150">
+                    <div onclick="navigateTo('pembayaran_kelas')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
                         <div class="absolute -bottom-2 -right-2 text-emerald-500/10 pointer-events-none">
                             <i class="fas fa-wallet text-6xl"></i>
                         </div>
                         <div class="relative z-10 flex items-center justify-between">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pembayaran Kelas</span>
-                            <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                            <div>
+                                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Keuangan</p>
+                                <span class="text-xs font-bold text-slate-800">Pembayaran Kelas</span>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
                                 <i class="far fa-credit-card text-xs"></i>
                             </div>
                         </div>
@@ -1781,13 +1785,16 @@
                     </div>
 
                     <!-- Kartu 3: Kas Kelas -->
-                    <div onclick="navigateTo('kas_kelas')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow duration-150">
+                    <div onclick="navigateTo('kas_kelas')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
                         <div class="absolute -bottom-2 -right-2 text-rose-500/10 pointer-events-none">
                             <i class="fas fa-money-bill-wave text-6xl"></i>
                         </div>
                         <div class="relative z-10 flex items-center justify-between">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Kas Kelas</span>
-                            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                            <div>
+                                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Keuangan</p>
+                                <span class="text-xs font-bold text-slate-800">Kas Kelas</span>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
                                 <i class="far fa-file-alt text-xs"></i>
                             </div>
                         </div>
@@ -1802,36 +1809,88 @@
                     </div>
 
                     <!-- Kartu 4: Catatan Guru -->
-                    <div id="catatan-container" class="relative overflow-hidden bg-amber-50/90 rounded-2xl p-4 shadow-sm border border-amber-200 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
+                    <div id="catatan-container" class="relative overflow-hidden bg-amber-50/90 rounded-2xl p-4 shadow-sm border border-amber-200 flex flex-col h-full hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
                         ${window.renderCatatanGuruUI()}
                     </div>
                 </div>
 
                 <!-- Baris 2: Tautan Cepat (Kiri) & Aktivitas Terbaru (Kanan) -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch mb-5">
                     <div class="lg:col-span-5 flex flex-col">
-                        <div id="tautan-container" class="relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
+                        <div id="tautan-container" class="relative overflow-hidden bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200/80 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
                             ${window.renderTautanCepatUI()}
                         </div>
                     </div>
                     <div class="lg:col-span-7 flex flex-col">
-                        <div class="relative bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:shadow-md transition-shadow duration-150 flex-1 h-full overflow-hidden flex flex-col" id="aktivitas-container">
+                        <div class="relative bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition-shadow duration-150 flex-1 h-full overflow-hidden flex flex-col" id="aktivitas-container">
                             ${window.renderAktivitasTerbaruUI()}
                         </div>
                     </div>
                 </div>
 
-                <!-- Baris 3: Filter Grafik Mapel + 5 Grafik Statistik Sejajar -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-6 print-hide">
+                <!-- Baris 3: 3 Grafik Demografi & Kehadiran -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 print-hide">
+                    <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200/80 flex flex-col hover:shadow-md transition-shadow duration-150">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Distribusi</p>
+                                <h4 class="font-bold text-slate-800 text-sm mt-0.5">Siswa Berdasarkan Umur</h4>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                                <i class="fas fa-chart-bar text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="w-full h-[240px] relative">
+                            <canvas id="chartUmur"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200/80 flex flex-col hover:shadow-md transition-shadow duration-150">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Distribusi</p>
+                                <h4 class="font-bold text-slate-800 text-sm mt-0.5">Siswa Berdasarkan Gender</h4>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 border border-rose-100 flex items-center justify-center shrink-0">
+                                <i class="fas fa-venus-mars text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="w-full h-[240px] relative">
+                            <canvas id="chartGender"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200/80 flex flex-col hover:shadow-md transition-shadow duration-150">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Rekap Bulan Ini</p>
+                                <h4 class="font-bold text-slate-800 text-sm mt-0.5">Kehadiran ${namaBulanTahun}</h4>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                                <i class="fas fa-chart-pie text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="w-full h-[240px] relative">
+                            <canvas id="chartAttendance"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Baris 4: Filter Grafik Mapel + 2 Grafik Sejajar Kiri-Kanan Lebih Luas -->
+                <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200/80 mb-6 print-hide">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
-                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-                            <i class="fas fa-filter text-blue-500"></i> Filter Grafik Mapel
-                        </h3>
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                                <i class="fas fa-filter text-xs"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-sm leading-tight">Filter Grafik Mapel</h3>
+                                <p class="text-[11px] text-slate-400">Statistik nilai &amp; koreksi ujian per mata pelajaran</p>
+                            </div>
+                        </div>
                         <div class="flex items-center gap-1.5">
                             <button onclick="window.prevDashboardMapel()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Mapel Sebelumnya">
                                 <i class="fas fa-chevron-left text-xs"></i>
                             </button>
-                            <select id="dashboardMapelSelect" onchange="window.currentDashboardMapelIndex = parseInt(this.value); window.updateDashboardMapelCharts()" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-3 py-2 max-w-[230px] truncate">
+                            <select id="dashboardMapelSelect" onchange="window.currentDashboardMapelIndex = parseInt(this.value); window.updateDashboardMapelCharts()" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-3 py-2 max-w-[240px] truncate cursor-pointer">
                             </select>
                             <button onclick="window.nextDashboardMapel()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Mapel Selanjutnya">
                                 <i class="fas fa-chevron-right text-xs"></i>
@@ -1839,34 +1898,32 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
-                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Siswa Berdasarkan Umur">Siswa Berdasarkan Umur</h4>
-                            <div class="w-full h-[210px] relative">
-                                <canvas id="chartUmur"></canvas>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-slate-50/50 rounded-xl p-4 border border-slate-200/70 flex flex-col">
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Statistik Koreksi</p>
+                                    <h4 class="font-bold text-slate-800 text-sm mt-0.5">Rata-Rata Koreksi Ujian per Mapel</h4>
+                                </div>
+                                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-chart-area text-xs"></i>
+                                </div>
                             </div>
-                        </div>
-                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
-                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Siswa Berdasarkan Gender">Siswa Berdasarkan Gender</h4>
-                            <div class="w-full h-[210px] relative">
-                                <canvas id="chartGender"></canvas>
-                            </div>
-                        </div>
-                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
-                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Kehadiran ${namaBulanTahun}">Kehadiran ${namaBulanTahun}</h4>
-                            <div class="w-full h-[210px] relative">
-                                <canvas id="chartAttendance"></canvas>
-                            </div>
-                        </div>
-                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
-                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Rata-Rata Koreksi Ujian per Mapel">Rata-Rata Koreksi Ujian per Mapel</h4>
-                            <div class="w-full h-[210px] relative">
+                            <div class="w-full h-[270px] relative">
                                 <canvas id="chartKoreksiUjian"></canvas>
                             </div>
                         </div>
-                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
-                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})">Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})</h4>
-                            <div class="w-full h-[210px] relative">
+                        <div class="bg-slate-50/50 rounded-xl p-4 border border-slate-200/70 flex flex-col">
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Statistik Buku Nilai</p>
+                                    <h4 class="font-bold text-slate-800 text-sm mt-0.5">Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})</h4>
+                                </div>
+                                <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-chart-line text-xs"></i>
+                                </div>
+                            </div>
+                            <div class="w-full h-[270px] relative">
                                 <canvas id="chartNilaiSiswa"></canvas>
                             </div>
                         </div>
@@ -2069,6 +2126,10 @@
 
             const ctxAge = document.getElementById('chartUmur');
             if(ctxAge) {
+                const ageCtx2d = ctxAge.getContext('2d');
+                const ageGrad = ageCtx2d.createLinearGradient(0, 0, 0, 220);
+                ageGrad.addColorStop(0, '#60a5fa');
+                ageGrad.addColorStop(1, '#4f46e5');
                 new Chart(ctxAge, {
                     type: 'bar',
                     data: {
@@ -2076,19 +2137,24 @@
                         datasets: [{
                             label: 'Jumlah Siswa',
                             data: ageData,
-                            backgroundColor: '#3b82f6',
-                            borderRadius: 8,
+                            backgroundColor: ageGrad,
+                            hoverBackgroundColor: '#4338ca',
+                            borderRadius: 10,
                             borderSkipped: false,
+                            maxBarThickness: 42
                         }]
                     },
                     options: { 
-                        layout: { padding: { top: 25 } },
+                        layout: { padding: { top: 24, left: 4, right: 4 } },
                         responsive: true, 
                         maintainAspectRatio: false, 
                         plugins: { 
                             legend: { display: false },
                             tooltip: {
-                                bodyFont: { family: 'monospace' },
+                                backgroundColor: 'rgba(15,23,42,0.92)',
+                                padding: 10,
+                                cornerRadius: 10,
+                                bodyFont: { family: 'monospace', size: 12 },
                                 callbacks: {
                                     afterLabel: function(context) {
                                         return formatTooltipNames(ageStudentLists[context.dataIndex]);
@@ -2098,14 +2164,23 @@
                             datalabels: {
                                 anchor: 'end',
                                 align: 'top',
-                                color: '#374151',
-                                font: { weight: 'bold', size: 13 },
+                                color: '#334155',
+                                font: { weight: 'bold', size: 12 },
                                 formatter: (value) => value
                             }
                         }, 
                         scales: { 
-                            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                            x: { grid: { display: false } }
+                            y: {
+                                beginAtZero: true,
+                                border: { display: false },
+                                ticks: { stepSize: 1, color: '#64748b', font: { size: 11 } },
+                                grid: { color: 'rgba(148,163,184,0.18)', tickBorderDash: [4, 4] }
+                            },
+                            x: {
+                                border: { display: false },
+                                ticks: { color: '#475569', font: { size: 11, weight: '600' } },
+                                grid: { display: false }
+                            }
                         },
                         onClick: (e, activeEls) => {
                             if(activeEls.length > 0) {
@@ -2121,8 +2196,8 @@
                             chart.getDatasetMeta(0).data.forEach((bar, i) => {
                                 const val = data.datasets[0].data[i];
                                 ctx.save();
-                                ctx.fillStyle = '#374151';
-                                ctx.font = 'bold 13px sans-serif';
+                                ctx.fillStyle = '#1e293b';
+                                ctx.font = 'bold 12px sans-serif';
                                 ctx.textAlign = 'center';
                                 ctx.fillText(val, bar.x, bar.y - 6);
                                 ctx.restore();
@@ -2136,27 +2211,34 @@
             if(ctxGender) {
                 const totalSiswaGender = maleStudents.length + femaleStudents.length;
                 new Chart(ctxGender, {
-                    type: 'pie',
+                    type: 'doughnut',
                     data: {
-                        labels: [`Laki-laki ${maleStudents.length}`, `Perempuan ${femaleStudents.length}`],
+                        labels: [`Laki-laki (${maleStudents.length})`, `Perempuan (${femaleStudents.length})`],
                         datasets: [{
                             data: [maleStudents.length, femaleStudents.length],
-                            backgroundColor: ['#3b82f6', '#ec4899'],
+                            backgroundColor: ['#3b82f6', '#f43f5e'],
                             borderWidth: 2,
-                            borderColor: '#ffffff'
+                            borderColor: '#ffffff',
+                            borderRadius: 6,
+                            spacing: 3,
+                            hoverOffset: 6
                         }]
                     },
                     options: {
                         responsive: true, 
                         maintainAspectRatio: false,
+                        cutout: '66%',
                         plugins: {
                             legend: {
                                 position: 'bottom',
-                                labels: { boxWidth: 12, padding: 15, font: { size: 12 }, usePointStyle: true }
+                                labels: { boxWidth: 10, padding: 14, font: { size: 11, weight: '600' }, color: '#475569', usePointStyle: true }
                             },
                             tooltip: {
+                                backgroundColor: 'rgba(15,23,42,0.92)',
+                                padding: 10,
+                                cornerRadius: 10,
                                 usePointStyle: true,
-                                bodyFont: { family: 'monospace' },
+                                bodyFont: { family: 'monospace', size: 12 },
                                 callbacks: {
                                     afterLabel: function(context) {
                                         return formatTooltipNames(context.dataIndex === 0 ? maleStudents : femaleStudents);
@@ -2174,25 +2256,22 @@
                         }
                     },
                     plugins: [{
-                        id: 'genderPieLabel',
+                        id: 'genderCenterLabel',
                         afterDatasetDraw(chart) {
-                            const { ctx } = chart;
-                            const total = maleStudents.length + femaleStudents.length;
-                            if (total === 0) return;
-                            chart.getDatasetMeta(0).data.forEach((arc, i) => {
-                                const val = i === 0 ? maleStudents.length : femaleStudents.length;
-                                const pct = total > 0 ? Math.round(val / total * 100) : 0;
-                                const { x, y } = arc.tooltipPosition();
-                                ctx.save();
-                                ctx.fillStyle = '#fff';
-                                ctx.font = 'bold 15px sans-serif';
-                                ctx.textAlign = 'center';
-                                ctx.textBaseline = 'middle';
-                                ctx.fillText(val, x, y - 8);
-                                ctx.font = '12px sans-serif';
-                                ctx.fillText('(' + pct + '%)', x, y + 9);
-                                ctx.restore();
-                            });
+                            const { ctx, chartArea } = chart;
+                            if (!chartArea) return;
+                            const cx = (chartArea.left + chartArea.right) / 2;
+                            const cy = (chartArea.top + chartArea.bottom) / 2;
+                            ctx.save();
+                            ctx.fillStyle = '#0f172a';
+                            ctx.font = '800 22px sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(totalSiswaGender, cx, cy - 8);
+                            ctx.fillStyle = '#64748b';
+                            ctx.font = '600 11px sans-serif';
+                            ctx.fillText('Siswa', cx, cy + 12);
+                            ctx.restore();
                         }
                     }]
                 });
@@ -2261,21 +2340,26 @@
                             backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#ef4444'],
                             borderWidth: 2,
                             borderColor: '#ffffff',
+                            borderRadius: 6,
+                            spacing: 3,
                             hoverOffset: 6
                         }]
                     },
                     options: { 
                         responsive: true, 
                         maintainAspectRatio: false,
-                        cutout: '65%',
+                        cutout: '70%',
                         plugins: {
                             legend: {
                                 position: 'bottom',
-                                labels: { boxWidth: 10, padding: 12, font: { size: 11 }, usePointStyle: true }
+                                labels: { boxWidth: 10, padding: 12, font: { size: 11, weight: '600' }, color: '#475569', usePointStyle: true }
                             },
                             tooltip: {
+                                backgroundColor: 'rgba(15,23,42,0.92)',
+                                padding: 10,
+                                cornerRadius: 10,
                                 usePointStyle: true,
-                                bodyFont: { family: 'monospace' },
+                                bodyFont: { family: 'monospace', size: 12 },
                                 callbacks: {
                                     label: function(context) {
                                         const labels = ['Hadir', 'Sakit', 'Izin', 'Alpha'];
@@ -2412,6 +2496,10 @@
                 });
 
                 if (window.chartKoreksiInstance) window.chartKoreksiInstance.destroy();
+                const korCtx2d = ctxKoreksi.getContext('2d');
+                const korGrad = korCtx2d.createLinearGradient(0, 0, 0, 250);
+                korGrad.addColorStop(0, 'rgba(99, 102, 241, 0.28)');
+                korGrad.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
                 window.chartKoreksiInstance = new Chart(ctxKoreksi, {
                     type: 'line',
                     data: {
@@ -2420,12 +2508,15 @@
                             label: `Nilai Rata-Rata ${mNama}`,
                             data: dataKoreksi,
                             borderColor: '#6366f1',
-                            backgroundColor: 'transparent',
+                            backgroundColor: korGrad,
+                            borderWidth: 3,
+                            fill: true,
                             pointBackgroundColor: pointColor(dataKoreksi, '#6366f1'),
-                            pointBorderColor: pointColor(dataKoreksi, '#6366f1'),
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2.5,
                             pointRadius: 6,
                             pointHoverRadius: 8,
-                            tension: 0.3,
+                            tension: 0.4,
                             spanGaps: true,
                             segment: {
                                 borderColor: (ctx) => segmentColor(ctx, dataKoreksi)
@@ -2433,15 +2524,18 @@
                         }]
                     },
                     options: {
-                        layout: { padding: { top: 25, right: 15, left: 10 } },
+                        layout: { padding: { top: 26, right: 16, left: 8 } },
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
                             legend: { 
                                 position: 'bottom',
-                                labels: { usePointStyle: true }
+                                labels: { usePointStyle: true, padding: 14, color: '#475569', font: { size: 11, weight: '600' } }
                             },
                             tooltip: {
+                                backgroundColor: 'rgba(15,23,42,0.92)',
+                                padding: 10,
+                                cornerRadius: 10,
                                 usePointStyle: true,
                                 callbacks: {
                                     afterLabel: (ctx) => {
@@ -2450,12 +2544,25 @@
                                         const cur = dataKoreksi[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `?? Naik ${diff}` : diff < 0 ? `?? Turun ${Math.abs(diff)}` : `?? Tetap`;
+                                        return diff > 0 ? `Naik +${diff}` : diff < 0 ? `Turun ${Math.abs(diff)}` : `Tetap`;
                                     }
                                 }
                             }
                         },
-                        scales: { y: { min: 0, max: 100 } }
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 100,
+                                border: { display: false },
+                                ticks: { stepSize: 20, color: '#64748b', font: { size: 11 } },
+                                grid: { color: 'rgba(148,163,184,0.18)', tickBorderDash: [4, 4] }
+                            },
+                            x: {
+                                border: { display: false },
+                                ticks: { color: '#475569', font: { size: 11, weight: '600' } },
+                                grid: { display: false }
+                            }
+                        }
                     },
                     plugins: [{ 
                         id: 'customDataLabels',
@@ -2526,6 +2633,13 @@
                 const dataSmt2 = getAveragesForMapelSmt(2);
 
                 if (window.chartNilaiInstance) window.chartNilaiInstance.destroy();
+                const nilaiCtx2d = ctxNilai.getContext('2d');
+                const gradSmt1 = nilaiCtx2d.createLinearGradient(0, 0, 0, 250);
+                gradSmt1.addColorStop(0, 'rgba(99, 102, 241, 0.22)');
+                gradSmt1.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+                const gradSmt2 = nilaiCtx2d.createLinearGradient(0, 0, 0, 250);
+                gradSmt2.addColorStop(0, 'rgba(236, 72, 153, 0.18)');
+                gradSmt2.addColorStop(1, 'rgba(236, 72, 153, 0.0)');
                 window.chartNilaiInstance = new Chart(ctxNilai, {
                     type: 'line',
                     data: {
@@ -2535,44 +2649,47 @@
                                 label: `Semester 1 (Ganjil) - ${mNama}`,
                                 data: dataSmt1,
                                 borderColor: '#6366f1',
-                                backgroundColor: 'transparent',
+                                backgroundColor: gradSmt1,
                                 borderWidth: 3,
                                 pointBackgroundColor: pointColor(dataSmt1, '#6366f1'),
-                                pointBorderColor: '#fff',
-                                pointBorderWidth: 2,
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2.5,
                                 pointRadius: 6,
                                 pointHoverRadius: 8,
                                 tension: 0.4,
-                                fill: false,
+                                fill: true,
                                 spanGaps: true
                             },
                             {
                                 label: `Semester 2 (Genap) - ${mNama}`,
                                 data: dataSmt2,
                                 borderColor: '#ec4899',
-                                backgroundColor: 'transparent',
+                                backgroundColor: gradSmt2,
                                 borderWidth: 3,
                                 pointBackgroundColor: pointColor(dataSmt2, '#ec4899'),
-                                pointBorderColor: '#fff',
-                                pointBorderWidth: 2,
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2.5,
                                 pointRadius: 6,
                                 pointHoverRadius: 8,
                                 tension: 0.4,
-                                fill: false,
+                                fill: true,
                                 spanGaps: true
                             }
                         ]
                     },
                     options: {
-                        layout: { padding: { top: 25, right: 15, left: 10 } },
+                        layout: { padding: { top: 26, right: 16, left: 8 } },
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
                             legend: { 
                                 position: 'bottom',
-                                labels: { usePointStyle: true }
+                                labels: { usePointStyle: true, padding: 14, color: '#475569', font: { size: 11, weight: '600' } }
                             },
                             tooltip: {
+                                backgroundColor: 'rgba(15,23,42,0.92)',
+                                padding: 10,
+                                cornerRadius: 10,
                                 usePointStyle: true,
                                 callbacks: {
                                     afterLabel: (ctx) => {
@@ -2582,12 +2699,25 @@
                                         const cur = dataArr[i];
                                         if (prev === null || cur === null || i === 0) return '';
                                         const diff = (cur - prev).toFixed(1);
-                                        return diff > 0 ? `?? Naik ${diff}` : diff < 0 ? `?? Turun ${Math.abs(diff)}` : `?? Tetap`;
+                                        return diff > 0 ? `Naik +${diff}` : diff < 0 ? `Turun ${Math.abs(diff)}` : `Tetap`;
                                     }
                                 }
                             }
                         },
-                        scales: { y: { min: 0, max: 100 } }
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 100,
+                                border: { display: false },
+                                ticks: { stepSize: 20, color: '#64748b', font: { size: 11 } },
+                                grid: { color: 'rgba(148,163,184,0.18)', tickBorderDash: [4, 4] }
+                            },
+                            x: {
+                                border: { display: false },
+                                ticks: { color: '#475569', font: { size: 11, weight: '600' } },
+                                grid: { display: false }
+                            }
+                        }
                     },
                     plugins: [{ 
                         id: 'customDataLabels',
