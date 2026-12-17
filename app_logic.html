@@ -11825,7 +11825,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             const namaTampil = potongNamaKursi(student.name);
 
                             seatsInDeskHtml += `
-                                <div onclick="window.handleSeatClick(${slotIdx})" class="flex-1 min-w-0 p-1.5 sm:p-2 rounded-lg transition cursor-pointer flex flex-col justify-between select-none relative group/seat overflow-hidden ${bgCard}" title="Klik untuk menukar tempat duduk: ${student.name}">
+                                <div onclick="window.handleSeatClick(${slotIdx})" class="flex-1 min-w-0 p-1.5 sm:p-2 rounded-xl shadow-sm transition cursor-pointer flex flex-col justify-between select-none relative group/seat overflow-hidden ${bgCard}" title="Klik untuk menukar tempat duduk: ${student.name}">
                                     <!-- Menu / Tombol Hapus Manual Saat Disorot (Hover) -->
                                     <button type="button" onclick="window.hapusSiswaSeat(${slotIdx}, event)" class="opacity-0 group-hover/seat:opacity-100 transition-all duration-150 absolute top-1 right-1 bg-rose-500 hover:bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[8px] shadow-sm z-30 cursor-pointer border border-white" title="Hapus ${student.name} dari kursi ini">
                                         <i class="fas fa-times"></i>
@@ -11858,7 +11858,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                                 : 'bg-white border border-dashed border-slate-300 hover:border-indigo-300 text-slate-400 hover:bg-slate-50';
 
                             seatsInDeskHtml += `
-                                <div onclick="window.handleSeatClick(${slotIdx})" class="flex-1 min-w-0 p-1.5 sm:p-2 rounded-lg transition cursor-pointer flex flex-col items-center justify-center min-h-[75px] select-none group/empty relative overflow-hidden ${bgEmpty}" title="Meja Kosong (Klik untuk isi/tukar)">
+                                <div onclick="window.handleSeatClick(${slotIdx})" class="flex-1 min-w-0 p-1.5 sm:p-2 rounded-xl shadow-sm transition cursor-pointer flex flex-col items-center justify-center min-h-[75px] select-none group/empty relative overflow-hidden ${bgEmpty}" title="Meja Kosong (Klik untuk isi/tukar)">
                                     <i class="fas fa-chair text-gray-300 mb-1 group-hover/empty:text-indigo-400 transition-colors"></i>
                                     <span class="text-[10px] italic font-medium group-hover/empty:text-indigo-600 transition-colors">Kosong</span>
                                     <span class="text-[8px] text-gray-300 mt-1">K.${seatNum}</span>
@@ -11908,7 +11908,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     }
 
                     rowDesksHtml += `
-                        <div class="bg-white rounded-lg p-1.5 sm:p-2 border border-slate-200 hover:border-slate-300 transition flex flex-col gap-1 sm:gap-1.5 relative group overflow-hidden ${d.tipe_meja === 'ganda' ? 'min-w-[130px] sm:min-w-0' : 'min-w-[85px] sm:min-w-0'}">
+                        <div class="bg-white rounded-xl p-1.5 sm:p-2 border border-slate-200 hover:border-indigo-300 shadow-sm transition flex flex-col gap-1 sm:gap-1.5 relative group overflow-hidden ${d.tipe_meja === 'ganda' ? 'min-w-[130px] sm:min-w-0' : 'min-w-[85px] sm:min-w-0'}">
                             ${arahTandaHtml}
                             <div class="flex gap-1 sm:gap-1.5 h-full min-w-0 w-full">
                                 ${seatsInDeskHtml}
@@ -12207,14 +12207,14 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     </div>
 
                     <!-- Header & Statistik -->
-                    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 print-hide">
+                    <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 p-4 sm:p-5 shadow-sm print-hide">
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1">
-                                    <i class="fas fa-calendar-alt"></i>
+                                    <span class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 inline-flex items-center justify-center"><i class="fas fa-calendar-alt text-[11px]"></i></span>
                                     <span>${tglFormatted}</span>
                                 </div>
-                                <h2 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Denah Tempat Duduk Kelas ${p.kelas ? p.kelas : ''}</h2>
+                                <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Denah Tempat Duduk Kelas ${p.kelas ? p.kelas : ''}</h2>
                                 <p class="text-xs text-slate-500 mt-0.5">Atur susunan tempat duduk interaktif serta rotasi pemimpin doa & barisan.</p>
 
                                 <!-- Deteksi Otomatis Pemimpin Doa & Barisan Hari Ini -->
@@ -12273,7 +12273,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     </div>
 
                     <!-- Toolbar Kontrol Pengaturan Denah (Desain Rapi, Padat & Ringkas di HP / PC) -->
-                    <div class="bg-white rounded-xl p-3 border border-slate-200 print-hide space-y-3">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm print-hide space-y-3">
                         <!-- Baris 1: Pengaturan Tanggal, Interval Rotasi, Format & Ukuran Meja -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center border-b border-slate-100 pb-2.5">
                             <!-- 1. Tanggal Denah & Status Alur -->
@@ -12389,7 +12389,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     </div>
 
                     <!-- Area Visual Denah Tempat Duduk -->
-                    <div id="area-denah-duduk" class="bg-slate-50/70 rounded-xl p-4 sm:p-5 border border-slate-200 space-y-4">
+                    <div id="area-denah-duduk" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 ring-1 ring-slate-200/60 space-y-4">
                         <!-- Kontrol & Header Posisi Depan Kelas (Tukar Meja Guru, Papan Tulis, Pintu) -->
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs print-hide">
                             <span class="font-bold flex items-center gap-1.5 text-slate-700">
@@ -12459,7 +12459,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     </div>
 
                     <!-- Panel Jadwal Pemimpin Doa & Pemimpin Barisan -->
-                    <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 space-y-4">
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-4">
                             <div>
                                 <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
