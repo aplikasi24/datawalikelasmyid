@@ -1687,254 +1687,188 @@
                         <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 60%);"></div>
                     </div>
                     ` : `
-                    <div class="absolute inset-0 pointer-events-none z-0" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%);"></div>
-                    <div class="absolute -top-6 -right-6 opacity-10 pointer-events-none z-0">
+                    <div class="absolute inset-0 pointer-events-none z-0" style="background: linear-gradient(135deg, #2563eb 0%, #3b82f6 45%, #4f46e5 100%);"></div>
+                    <div class="absolute -top-4 -right-4 opacity-15 pointer-events-none z-0 text-white">
                         <i class="fas fa-graduation-cap" style="font-size:8.5rem;"></i>
                     </div>
                     `}
 
-                    <!-- Konten: flex-col di mobile (jadwal bawah teks), flex-row di desktop (jadwal kanan-bawah) -->
-                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between" style="min-height:200px; padding:1.35rem 1.25rem 1.2rem;">
-                        <!-- Kiri/Atas: badge + teks -->
-                        <div class="flex flex-col justify-between md:max-w-[58%]">
+                    <!-- Konten Hero Banner -->
+                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between md:items-end" style="min-height:175px; padding:1.4rem 1.5rem 1.25rem;">
+                        <div class="flex flex-col justify-between md:max-w-[66%]">
                             <div>
-                                <div class="inline-flex items-center rounded-full px-3.5 py-1 text-xs sm:text-sm font-semibold mb-3" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.28);">
-                                    <div class="w-2 h-2 rounded-full bg-green-400 mr-2"></div>
-                                    ${settingSemester} ${settingTahunAjaran}
-                                </div>
-                                <h1 style="font-size:clamp(1.3rem,3.8vw,2.15rem); font-weight:800; line-height:1.2; margin-bottom:0.45rem;">Halo, Selamat Datang<br>${namaUser} &#128075;</h1>
-                                <p style="color:rgba(255,255,255,0.92); font-size:0.93rem; font-weight:500;">Berikut adalah ringkasan &amp; perkembangan <strong>Kelas ${settingKelas} (${sekolahUser})</strong> hari ini.</p>
+                                <h1 style="font-size:clamp(1.25rem,3vw,1.85rem); font-weight:800; line-height:1.22; margin-bottom:0.4rem;">Halo, Selamat Datang<br>${namaUser} &#128075;</h1>
+                                <p style="color:rgba(255,255,255,0.9); font-size:0.86rem; font-weight:500;">Berikut adalah ringkasan &amp; perkembangan <strong>Kelas ${settingKelas} (${sekolahUser})</strong> hari ini.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 mt-4">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                    <i class="far fa-calendar-alt text-[10px]"></i> ${settingSemester} ${settingTahunAjaran}
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                    <i class="fas fa-chalkboard-teacher text-[10px]"></i> Wali Kelas ${settingKelas}
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                    <i class="fas fa-users text-[10px]"></i> ${totalSiswa} Siswa Terdaftar
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);">
+                                    <i class="far fa-check-circle text-[10px]"></i> ${totalSiswa > 0 ? Math.round((totalHadir / totalSiswa) * 100) : 0}% Kehadiran Hari Ini
+                                </span>
                             </div>
                         </div>
-                        <!-- Kanan/Bawah: jadwal menempel ke bawah -->
-                        <div class="flex flex-col justify-end shrink-0 mt-4 md:mt-0 md:max-w-[40%]">
+                        <div class="flex flex-col justify-end shrink-0 mt-4 md:mt-0 md:max-w-[34%]">
                             ${jadwalHtml}
                         </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
-                    <!-- Kartu Catatan Guru -->
-                    <div id="catatan-container" class="relative overflow-hidden bg-amber-50/90 rounded-2xl p-4 md:p-5 shadow-sm border border-amber-200 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
-                        ${window.renderCatatanGuruUI()}
-                    </div>
-
-                    <!-- Kartu Statistik Siswa - clickable to presensi -->
-                    <div onclick="navigateTo('presensi')" class="cursor-pointer relative overflow-hidden bg-gradient-to-br from-violet-700 to-purple-800 rounded-2xl p-4 md:p-5 shadow-sm border border-purple-700/40 text-white flex flex-col gap-3 hover:shadow-md transition-shadow duration-150">
-                        <div class="relative flex items-center justify-between mb-0">
+                <!-- Baris 1: 4 Kartu Statistik & Catatan -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                    <!-- Kartu 1: Statistik Kelas / Kehadiran Hari Ini -->
+                    <div onclick="navigateTo('presensi')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow duration-150">
+                        <div class="flex items-start justify-between">
                             <div>
-                                <p class="text-purple-200 text-xs font-semibold uppercase tracking-widest">Statistik Kelas</p>
-                                <h3 class="text-white font-bold text-base mt-0.5">Kehadiran Hari Ini</h3>
+                                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Statistik Kelas</p>
+                                <h3 class="text-slate-800 font-bold text-sm mt-0.5">Kehadiran Hari Ini</h3>
                             </div>
-                            <div class="bg-white/15 p-2.5 rounded-xl border border-white/20">
-                                <i class="fas fa-users text-white text-base"></i>
+                            <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                                <i class="fas fa-users text-xs"></i>
                             </div>
                         </div>
-
-                        <div class="relative flex flex-col gap-2">
-                            <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 border border-white/15 hover:bg-white/15 transition-colors">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-md bg-white/20 flex items-center justify-center">
-                                        <i class="fas fa-user-graduate text-[10px] text-white"></i>
-                                    </div>
-                                    <span class="text-sm font-medium text-purple-100">Total Siswa</span>
-                                </div>
-                                <span class="text-base font-extrabold text-white bg-white/20 px-2 py-0.5 rounded-md">${totalSiswa}</span>
+                        <div class="flex flex-col gap-1.5 text-xs">
+                            <div class="flex items-center justify-between py-1">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <i class="fas fa-user-friends text-slate-400 w-3.5 text-center"></i> Total Siswa
+                                </span>
+                                <span class="font-bold text-slate-800">${totalSiswa}</span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 border border-white/15 hover:bg-white/15 transition-colors">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-md bg-green-400/25 flex items-center justify-center">
-                                        <i class="fas fa-check text-[10px] text-green-300"></i>
-                                    </div>
-                                    <span class="text-sm font-medium text-purple-100">Hadir Hari Ini</span>
-                                </div>
-                                <span class="text-base font-extrabold text-green-300 bg-green-400/20 px-2 py-0.5 rounded-md">${totalHadir}</span>
+                            <div class="flex items-center justify-between py-1">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <i class="far fa-check-circle text-emerald-500 w-3.5 text-center"></i> Hadir Hari Ini
+                                </span>
+                                <span class="flex items-center gap-1.5">
+                                    <span class="font-bold text-slate-800">${totalHadir}</span>
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">(${totalSiswa > 0 ? Math.round((totalHadir / totalSiswa) * 100) : 0}%)</span>
+                                </span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 border border-white/15 hover:bg-white/15 transition-colors">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-md bg-yellow-400/25 flex items-center justify-center">
-                                        <i class="fas fa-user-minus text-[10px] text-yellow-300"></i>
-                                    </div>
-                                    <span class="text-sm font-medium text-purple-100">Sakit / Izin / Alpa</span>
-                                </div>
-                                <span class="text-base font-extrabold text-yellow-300 bg-yellow-400/20 px-2 py-0.5 rounded-md">${totalAbsen}</span>
+                            <div class="flex items-center justify-between py-1">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <i class="far fa-pause-circle text-slate-400 w-3.5 text-center"></i> Sakit / Izin / Alpa
+                                </span>
+                                <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">${totalAbsen}</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Kartu Tautan Cepat -->
-                    <div id="tautan-container" class="relative overflow-hidden bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-emerald-200 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500 rounded-t-2xl"></div>
-                        ${window.renderTautanCepatUI()}
+                    <!-- Kartu 2: Pembayaran Kelas -->
+                    <div onclick="navigateTo('pembayaran_kelas')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow duration-150">
+                        <div class="absolute -bottom-2 -right-2 text-emerald-500/10 pointer-events-none">
+                            <i class="fas fa-wallet text-6xl"></i>
+                        </div>
+                        <div class="relative z-10 flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pembayaran Kelas</span>
+                            <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                                <i class="far fa-credit-card text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="relative z-10 my-auto">
+                            <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight">Rp ${saldoPembayaranGlobal.toLocaleString('id-ID')}</h3>
+                        </div>
+                        <div class="relative z-10">
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold px-2.5 py-1 rounded-full">
+                                <i class="fas fa-chart-line text-[10px]"></i> Kurang: Rp ${tunggakanPembayaranGlobal.toLocaleString('id-ID')}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Kartu 3: Kas Kelas -->
+                    <div onclick="navigateTo('kas_kelas')" class="cursor-pointer relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow duration-150">
+                        <div class="absolute -bottom-2 -right-2 text-rose-500/10 pointer-events-none">
+                            <i class="fas fa-money-bill-wave text-6xl"></i>
+                        </div>
+                        <div class="relative z-10 flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Kas Kelas</span>
+                            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                                <i class="far fa-file-alt text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="relative z-10 my-auto">
+                            <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight">Rp ${saldoKasGlobal.toLocaleString('id-ID')}</h3>
+                        </div>
+                        <div class="relative z-10">
+                            <span class="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-semibold px-2.5 py-1 rounded-full">
+                                <i class="fas fa-exclamation-triangle text-[10px]"></i> Kurang: Rp ${tunggakanKasGlobal.toLocaleString('id-ID')}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Kartu 4: Catatan Guru -->
+                    <div id="catatan-container" class="relative overflow-hidden bg-amber-50/90 rounded-2xl p-4 shadow-sm border border-amber-200 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
+                        ${window.renderCatatanGuruUI()}
                     </div>
                 </div>
 
+                <!-- Baris 2: Tautan Cepat (Kiri) & Aktivitas Terbaru (Kanan) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
-                    <!-- Kolom Kiri: Saldo -->
-                    <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
-                        <!-- Saldo Pembayaran (Diatas) -->
-                        <div onclick="navigateTo('pembayaran_kelas')" class="cursor-pointer bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow duration-150 flex-1 flex flex-col justify-center relative overflow-hidden border border-blue-500/40">
-                            <div class="absolute -bottom-2 -right-2 opacity-15 pointer-events-none">
-                                <i class="fas fa-wallet text-7xl text-white"></i>
-                            </div>
-
-                            <div class="relative z-10 h-full flex flex-col justify-between gap-4">
-                                <!-- Header -->
-                                <div class="flex justify-between items-start">
-                                    <div class="flex items-center gap-2 text-white">
-                                        <i class="fas fa-wallet text-lg"></i>
-                                        <span class="text-xs font-bold tracking-widest uppercase">Pembayaran Kelas</span>
-                                    </div>
-                                    <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-white">
-                                        <i class="fas fa-file-invoice text-sm"></i>
-                                    </div>
-                                </div>
-                                
-                                <!-- Nominal & Badge -->
-                                <div>
-                                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Rp ${saldoPembayaranGlobal.toLocaleString('id-ID')}</h3>
-                                    <div class="inline-flex items-center gap-2 bg-red-800/80 border border-red-400/30 text-white text-[11px] font-bold mt-3 px-3 py-1 rounded-full">
-                                        <span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
-                                            <i class="fas fa-arrow-down text-red-700 text-[9px]"></i>
-                                        </span>
-                                        <span>Kurang: Rp ${tunggakanPembayaranGlobal.toLocaleString('id-ID')}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Saldo Kas Kelas (Dibawah) -->
-                        <div onclick="navigateTo('kas_kelas')" class="cursor-pointer bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow duration-150 flex-1 flex flex-col justify-center relative overflow-hidden border border-emerald-500/40">
-                            <div class="absolute -bottom-2 -right-2 opacity-15 pointer-events-none">
-                                <i class="fas fa-money-bill-wave text-7xl text-white"></i>
-                            </div>
-
-                            <div class="relative z-10 h-full flex flex-col justify-between gap-4">
-                                <!-- Header -->
-                                <div class="flex justify-between items-start">
-                                    <div class="flex items-center gap-2 text-white">
-                                        <i class="fas fa-hand-holding-usd text-lg"></i>
-                                        <span class="text-xs font-bold tracking-widest uppercase">Kas Kelas</span>
-                                    </div>
-                                    <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-white">
-                                        <i class="fas fa-file-alt text-sm"></i>
-                                    </div>
-                                </div>
-                                
-                                <!-- Nominal & Badge -->
-                                <div>
-                                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Rp ${saldoKasGlobal.toLocaleString('id-ID')}</h3>
-                                    <div class="inline-flex items-center gap-2 bg-amber-700/90 border border-yellow-400/30 text-white text-[11px] font-bold mt-3 px-3 py-1 rounded-full">
-                                        <span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
-                                            <i class="fas fa-arrow-down text-amber-700 text-[9px]"></i>
-                                        </span>
-                                        <span>Kurang: Rp ${tunggakanKasGlobal.toLocaleString('id-ID')}</span>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="lg:col-span-5 flex flex-col">
+                        <div id="tautan-container" class="relative overflow-hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col h-full hover:shadow-md transition-shadow duration-150">
+                            ${window.renderTautanCepatUI()}
                         </div>
                     </div>
-                    
-                    <!-- Kolom Kanan: Aktivitas Terbaru -->
-                    <div class="lg:col-span-7 xl:col-span-8 flex flex-col">
-                        <div class="relative bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow duration-150 flex-1 h-full overflow-hidden flex flex-col" id="aktivitas-container">
-                            <div class="absolute top-0 left-0 w-full h-1 bg-indigo-500"></div>
+                    <div class="lg:col-span-7 flex flex-col">
+                        <div class="relative bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:shadow-md transition-shadow duration-150 flex-1 h-full overflow-hidden flex flex-col" id="aktivitas-container">
                             ${window.renderAktivitasTerbaruUI()}
                         </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6 print-hide">
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-blue-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-4">
-                            <div>
-                                <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Distribusi</p>
-                                <h4 class="font-bold text-gray-800 text-base mt-0.5">Siswa Berdasarkan Umur</h4>
-                            </div>
-                            <div class="bg-indigo-50 text-indigo-500 p-2.5 rounded-xl border border-indigo-100">
-                                <i class="fas fa-chart-bar text-base"></i>
-                            </div>
-                        </div>
-                        <div class="w-full h-[300px] relative">
-                            <canvas id="chartUmur"></canvas>
-                        </div>
-                    </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-rose-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-4">
-                            <div>
-                                <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Distribusi</p>
-                                <h4 class="font-bold text-gray-800 text-base mt-0.5">Siswa Berdasarkan Gender</h4>
-                            </div>
-                            <div class="bg-pink-50 text-pink-500 p-2.5 rounded-xl border border-pink-100">
-                                <i class="fas fa-venus-mars text-base"></i>
-                            </div>
-                        </div>
-                        <div class="w-full h-[300px] relative">
-                            <canvas id="chartGender"></canvas>
+                <!-- Baris 3: Filter Grafik Mapel + 5 Grafik Statistik Sejajar -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-6 print-hide">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fas fa-filter text-blue-500"></i> Filter Grafik Mapel
+                        </h3>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="window.prevDashboardMapel()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Mapel Sebelumnya">
+                                <i class="fas fa-chevron-left text-xs"></i>
+                            </button>
+                            <select id="dashboardMapelSelect" onchange="window.currentDashboardMapelIndex = parseInt(this.value); window.updateDashboardMapelCharts()" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-3 py-2 max-w-[230px] truncate">
+                            </select>
+                            <button onclick="window.nextDashboardMapel()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Mapel Selanjutnya">
+                                <i class="fas fa-chevron-right text-xs"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-4">
-                            <div>
-                                <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Rekap Bulan Ini</p>
-                                <h4 class="font-bold text-gray-800 text-base mt-0.5">Kehadiran ${namaBulanTahun}</h4>
-                            </div>
-                            <div class="bg-emerald-50 text-emerald-500 p-2.5 rounded-xl border border-emerald-100">
-                                <i class="fas fa-chart-pie text-base"></i>
-                            </div>
-                        </div>
-                        <div class="w-full h-[300px] relative">
-                            <canvas id="chartAttendance"></canvas>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="mb-4 flex flex-wrap items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200 print-hide gap-4">
-                    <h3 class="font-bold text-gray-800"><i class="fas fa-filter text-blue-500 mr-2"></i>Filter Grafik Mapel</h3>
-                    <div class="flex items-center gap-2">
-                        <button onclick="window.prevDashboardMapel()" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition" title="Mapel Sebelumnya">
-                            <i class="fas fa-chevron-left"></i>
-                        </button>
-                        <select id="dashboardMapelSelect" onchange="window.currentDashboardMapelIndex = parseInt(this.value); window.updateDashboardMapelCharts()" class="bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 max-w-[200px] truncate">
-                        </select>
-                        <button onclick="window.nextDashboardMapel()" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition" title="Mapel Selanjutnya">
-                            <i class="fas fa-chevron-right"></i>
-                        </button>
-                    </div>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6 print-hide">
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-indigo-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-4">
-                            <div>
-                                <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Statistik Koreksi</p>
-                                <h4 class="font-bold text-gray-800 text-base mt-0.5">Rata-Rata Koreksi Ujian per Mapel</h4>
-                            </div>
-                            <div class="bg-indigo-50 text-indigo-500 p-2.5 rounded-xl border border-indigo-100">
-                                <i class="fas fa-chart-line text-base"></i>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
+                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Siswa Berdasarkan Umur">Siswa Berdasarkan Umur</h4>
+                            <div class="w-full h-[210px] relative">
+                                <canvas id="chartUmur"></canvas>
                             </div>
                         </div>
-                        <div class="w-full h-[300px] relative">
-                            <canvas id="chartKoreksiUjian"></canvas>
-                        </div>
-                    </div>
-                    <div class="relative overflow-hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col items-center">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-rose-500 rounded-t-2xl"></div>
-                        <div class="w-full flex items-center justify-between mb-4">
-                            <div>
-                                <p class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Statistik Buku Nilai</p>
-                                <h4 class="font-bold text-gray-800 text-base mt-0.5">Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})</h4>
-                            </div>
-                            <div class="bg-pink-50 text-pink-500 p-2.5 rounded-xl border border-pink-100">
-                                <i class="fas fa-chart-line text-base"></i>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
+                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Siswa Berdasarkan Gender">Siswa Berdasarkan Gender</h4>
+                            <div class="w-full h-[210px] relative">
+                                <canvas id="chartGender"></canvas>
                             </div>
                         </div>
-                        <div class="w-full h-[300px] relative">
-                            <canvas id="chartNilaiSiswa"></canvas>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
+                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Kehadiran ${namaBulanTahun}">Kehadiran ${namaBulanTahun}</h4>
+                            <div class="w-full h-[210px] relative">
+                                <canvas id="chartAttendance"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
+                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Rata-Rata Koreksi Ujian per Mapel">Rata-Rata Koreksi Ujian per Mapel</h4>
+                            <div class="w-full h-[210px] relative">
+                                <canvas id="chartKoreksiUjian"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col">
+                            <h4 class="font-bold text-slate-800 text-xs mb-2 truncate" title="Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})">Rata-Rata Nilai Siswa (TP, LM, STS/${window.currentSemester === '1' ? 'SAS' : 'SAT'})</h4>
+                            <div class="w-full h-[210px] relative">
+                                <canvas id="chartNilaiSiswa"></canvas>
+                            </div>
                         </div>
                     </div>
                 </div>
