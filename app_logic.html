@@ -16575,6 +16575,9 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             <button type="button" onclick="window.bukaModalKelolaItemPK()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0">
                                 <i class="fas fa-cog mr-1.5"></i>Kelola Item Tagihan
                             </button>
+                            <button type="button" id="btn-detail-pembayaran-pk" onclick="window.bukaModalDetailPembayaranPK()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0 flex items-center justify-center gap-1.5">
+                                <i class="fas fa-list-alt"></i><span>Detail Pembayaran</span>
+                            </button>
                             <button type="button" id="btn-history-transaksi-pk" onclick="window.bukaModalHistoryPK()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0 flex items-center justify-center gap-1.5">
                                 <i class="fas fa-history"></i><span>History Transaksi</span>
                             </button>
@@ -20391,6 +20394,151 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             });
             const cntEl = document.getElementById('history-pk-visible-count');
             if (cntEl) cntEl.textContent = vis + ' Transaksi';
+        };
+
+        window.bukaModalDetailPembayaranPK = () => {
+            if (!db.pembayaran_kelas) db.pembayaran_kelas = { items: [], transaksi: {} };
+            const pk = db.pembayaran_kelas;
+            const items = Array.isArray(pk.items) ? pk.items : [];
+            const students = Array.isArray(db.students) ? db.students : [];
+
+            if (items.length === 0) {
+                alert('Belum ada item tagihan. Silakan tambah melalui menu "Kelola Item Tagihan" terlebih dahulu.');
+                return;
+            }
+
+            if (!window._detailPKSelectedItemId || !items.some(i => String(i.id) === String(window._detailPKSelectedItemId))) {
+                window._detailPKSelectedItemId = String(items[0].id);
+            }
+            if (!window._detailPKFilterStatus) {
+                window._detailPKFilterStatus = 'belum';
+            }
+
+            let existing = document.getElementById('modal-detail-pk');
+            if (existing) existing.remove();
+
+            const modalHtml = `
+            <div id="modal-detail-pk" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+                <div class="bg-white rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200 flex flex-col max-h-[90vh]">
+                    <div class="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 flex justify-between items-center text-white shrink-0">
+                        <h3 class="font-bold text-lg flex items-center gap-2"><i class="fas fa-list-alt"></i> Detail Pembayaran per Item Tagihan</h3>
+                        <button type="button" onclick="document.getElementById('modal-detail-pk').remove()" class="text-white/80 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+                    </div>
+                    <div class="p-5 overflow-y-auto flex-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Item Tagihan</label>
+                                <select id="detail-pk-item-select" onchange="window._detailPKSelectedItemId = this.value; window.renderDetailPembayaranPKBody();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 bg-white outline-none focus:border-amber-500">
+                                    ${items.map(it => `<option value="${it.id}" ${String(it.id) === String(window._detailPKSelectedItemId) ? 'selected' : ''}>${it.name} (Rp ${(parseInt(it.nominal, 10) || 0).toLocaleString('id-ID')})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Filter Status</label>
+                                <select id="detail-pk-status-select" onchange="window._detailPKFilterStatus = this.value; window.renderDetailPembayaranPKBody();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 bg-white outline-none focus:border-amber-500">
+                                    <option value="belum" ${window._detailPKFilterStatus === 'belum' ? 'selected' : ''}>Belum Bayar / Kurang</option>
+                                    <option value="lunas" ${window._detailPKFilterStatus === 'lunas' ? 'selected' : ''}>Sudah Lunas</option>
+                                    <option value="semua" ${window._detailPKFilterStatus === 'semua' ? 'selected' : ''}>Semua Siswa</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="detail-pk-body"></div>
+                    </div>
+                    <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end shrink-0">
+                        <button type="button" onclick="document.getElementById('modal-detail-pk').remove()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">Tutup</button>
+                    </div>
+                </div>
+            </div>`;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            window.renderDetailPembayaranPKBody();
+            setTimeout(() => {
+                const modal = document.getElementById('modal-detail-pk');
+                if (modal) { modal.classList.remove('opacity-0'); modal.children[0].classList.remove('scale-95'); }
+            }, 10);
+        };
+
+        window.renderDetailPembayaranPKBody = () => {
+            const bodyEl = document.getElementById('detail-pk-body');
+            if (!bodyEl) return;
+            const pk = db.pembayaran_kelas || { items: [], transaksi: {} };
+            const item = (pk.items || []).find(i => String(i.id) === String(window._detailPKSelectedItemId));
+            if (!item) {
+                bodyEl.innerHTML = '<p class="text-center text-slate-500 py-6">Item tagihan tidak ditemukan.</p>';
+                return;
+            }
+            const nominal = parseInt(item.nominal, 10) || 0;
+            const filterMode = window._detailPKFilterStatus || 'belum';
+            const students = Array.isArray(db.students) ? db.students : [];
+
+            let totalKekuranganItem = 0;
+            let totalTerbayarItem = 0;
+            let countBelum = 0;
+
+            const rowsAll = students.map((st, idx) => {
+                const paid = (pk.transaksi && pk.transaksi[st.id] && pk.transaksi[st.id][item.id]) ? (parseInt(pk.transaksi[st.id][item.id], 10) || 0) : 0;
+                const kurang = Math.max(0, nominal - paid);
+                totalTerbayarItem += paid;
+                totalKekuranganItem += kurang;
+                if (kurang > 0) countBelum++;
+                return { idx: idx + 1, st, paid, kurang };
+            });
+
+            const rowsFiltered = rowsAll.filter(r => {
+                if (filterMode === 'belum') return r.kurang > 0;
+                if (filterMode === 'lunas') return r.kurang <= 0;
+                return true;
+            });
+
+            bodyEl.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                        <div class="text-[11px] font-bold text-blue-700 uppercase">Nominal Tagihan</div>
+                        <div class="text-base font-extrabold text-blue-900 mt-0.5">Rp ${nominal.toLocaleString('id-ID')}</div>
+                        <div class="text-[11px] text-blue-700 mt-0.5">Total Terkumpul: Rp ${totalTerbayarItem.toLocaleString('id-ID')}</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                        <div class="text-[11px] font-bold text-amber-700 uppercase">Siswa Belum Lunas</div>
+                        <div class="text-base font-extrabold text-amber-900 mt-0.5">${countBelum} / ${students.length} Siswa</div>
+                        <div class="text-[11px] text-amber-700 mt-0.5">Ditampilkan: ${rowsFiltered.length} siswa</div>
+                    </div>
+                    <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+                        <div class="text-[11px] font-bold text-red-700 uppercase">Total Kekurangan Item Ini</div>
+                        <div class="text-base font-extrabold text-red-700 mt-0.5">Rp ${totalKekuranganItem.toLocaleString('id-ID')}</div>
+                        <div class="text-[11px] text-red-600 mt-0.5">Belum dibayar seluruh siswa</div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+                            <tr>
+                                <th class="p-2.5 text-center w-10">No</th>
+                                <th class="p-2.5">Nama Siswa</th>
+                                <th class="p-2.5 text-right">Tagihan</th>
+                                <th class="p-2.5 text-right">Terbayar</th>
+                                <th class="p-2.5 text-right">Kekurangan</th>
+                                <th class="p-2.5 text-center">Status / Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsFiltered.length === 0 ? `
+                                <tr><td colspan="6" class="text-center p-6 text-slate-500">Tidak ada siswa pada filter ini.</td></tr>
+                            ` : rowsFiltered.map((r, i) => `
+                                <tr class="border-b border-slate-100 hover:bg-slate-50">
+                                    <td class="p-2.5 text-center text-slate-500">${i + 1}</td>
+                                    <td class="p-2.5 font-semibold text-slate-800">${r.st.name || '-'}</td>
+                                    <td class="p-2.5 text-right text-slate-600">Rp ${nominal.toLocaleString('id-ID')}</td>
+                                    <td class="p-2.5 text-right font-semibold text-emerald-600">Rp ${r.paid.toLocaleString('id-ID')}</td>
+                                    <td class="p-2.5 text-right font-bold ${r.kurang > 0 ? 'text-red-600' : 'text-slate-400'}">Rp ${r.kurang.toLocaleString('id-ID')}</td>
+                                    <td class="p-2.5 text-center">
+                                        ${r.kurang > 0
+                                            ? `<button type="button" onclick="document.getElementById('modal-detail-pk').remove(); window.bukaModalBayarPK('${r.st.id}');" class="bg-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white px-2.5 py-1 rounded-lg text-xs font-bold transition">Bayar</button>`
+                                            : `<span class="inline-block bg-emerald-100 text-emerald-700 font-bold text-[11px] px-2 py-0.5 rounded-full">Lunas</span>`}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
         };
 
         window.bukaModalHistoryPK = () => {
