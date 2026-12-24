@@ -514,6 +514,7 @@
             { id: "dashboard", name: "Dashboard", icon: "fa-home", title: "Dashboard", desc: "Ringkasan aktivitas dan data kelas hari ini.", group: "Menu Utama" },
             { id: "pesan", name: "Pesan/Info", icon: "fa-bullhorn", title: "Pengumuman Admin", desc: "Informasi dan pengumuman terbaru dari admin.", group: "Menu Utama" },
             { id: "papan_digital", name: "Papan Tulis Digital", icon: "fa-chalkboard", title: "Papan Tulis Digital", desc: "Buka papan tulis digital interaktif di tab baru.", group: "Menu Utama" },
+            { id: "pdfpro", name: "PDF Pro", icon: "fa-file-pdf", title: "PDF Pro", desc: "Buka PDF Master Pro (alat PDF lengkap) di tab baru.", group: "Menu Utama" },
             
             { id: "siswa", name: "Data Siswa", icon: "fa-users", title: "Data Siswa", desc: "Kelola data profil siswa kelas Anda.", group: "Manajemen Kelas" },
             { id: "struktur", name: "Struktur Organisasi", icon: "fa-sitemap", title: "Struktur Organisasi", desc: "Hierarki dan pengurus kelas Anda.", group: "Manajemen Kelas" },
@@ -19252,6 +19253,11 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             }
             if (menuId === 'papan_digital') {
                 window.open('https://walikelas.my.id/papantulis', '_blank', 'noopener,noreferrer');
+                return;
+            }
+            if (menuId === 'pdfpro') {
+                try { localStorage.setItem('pdfpro_launch_ts', String(Date.now())); } catch (e) {}
+                window.open('https://walikelas.my.id/pdfpro', '_blank');
                 return;
             }
             const isSamePage = (window.currentPage === menuId);
