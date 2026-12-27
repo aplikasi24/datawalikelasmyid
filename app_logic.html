@@ -14839,7 +14839,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window.showAlert = (msg) => {
             return new Promise(resolve => {
                 const overlay = document.createElement('div');
-                overlay.className = 'fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300';
+                overlay.className = 'fixed inset-0 bg-black bg-opacity-50 z-[100000] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300';
                 overlay.innerHTML = `
                     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 transform scale-95 transition-transform duration-300">
                         <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4 mx-auto text-xl">
@@ -21089,6 +21089,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         <span>Bayar QRIS Otomatis — Rp 15.000 (1 Tahun)</span>
                     </button>
 
+                    <div id="qrisErrorAlert" class="hidden mb-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs text-left leading-relaxed"></div>
+
                     <div id="qrisPaymentBox" class="hidden mb-4 p-4 rounded-2xl border-2 border-indigo-100 bg-indigo-50/50 text-center">
                         <div class="flex items-center justify-between text-xs text-slate-600 mb-2">
                             <span id="qrisOrderIdLabel" class="font-mono font-semibold"></span>
@@ -21121,8 +21123,16 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window._qrisPollTimer = null;
 
         window.startQrisPayment = async function(btn) {
+            const errBox = document.getElementById('qrisErrorAlert');
+            if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+
             if (!window.currentUser || !window.currentUser.email) {
-                alert("Data pengguna tidak ditemukan. Silakan login ulang.");
+                if (errBox) {
+                    errBox.textContent = "Data pengguna tidak ditemukan. Silakan login ulang.";
+                    errBox.classList.remove('hidden');
+                } else {
+                    alert("Data pengguna tidak ditemukan. Silakan login ulang.");
+                }
                 return;
             }
             const originalHtml = btn.innerHTML;
@@ -21139,7 +21149,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     })
                 });
                 const data = await res.json();
-                if (data.status === 'success' && data.qrUrl) {
+                const qrSrc = data.qrUrl || (data.qrString ? ('https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(data.qrString)) : '');
+                if (data.status === 'success' && qrSrc) {
                     window._qrisOrderId = data.orderId;
                     const box = document.getElementById('qrisPaymentBox');
                     const img = document.getElementById('qrisQrImage');
@@ -21147,7 +21158,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     const envBadge = document.getElementById('qrisEnvBadge');
                     const statusTxt = document.getElementById('qrisStatusText');
 
-                    if (img) img.src = data.qrUrl;
+                    if (img) img.src = qrSrc;
                     if (orderLbl) orderLbl.textContent = data.orderId;
                     if (envBadge) envBadge.classList.toggle('hidden', !data.isSandbox);
                     if (statusTxt) statusTxt.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Scan QRIS di atas. Menunggu pembayaran...';
@@ -21160,11 +21171,21 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         window.checkQrisPaymentNow(null, true);
                     }, 4000);
                 } else {
-                    alert("Gagal membuat QRIS: " + (data.message || "Terjadi kesalahan."));
+                    const msg = "Gagal membuat QRIS: " + (data.message || "Terjadi kesalahan (QR URL kosong).");
+                    if (errBox) {
+                        errBox.textContent = msg;
+                        errBox.classList.remove('hidden');
+                    }
+                    alert(msg);
                     btn.innerHTML = originalHtml;
                 }
             } catch (e) {
-                alert("Terjadi kesalahan jaringan saat menghubungi server.");
+                const msg = "Terjadi kesalahan jaringan saat menghubungi server: " + (e && e.message ? e.message : e);
+                if (errBox) {
+                    errBox.textContent = msg;
+                    errBox.classList.remove('hidden');
+                }
+                alert(msg);
                 btn.innerHTML = originalHtml;
             } finally {
                 btn.disabled = false;
