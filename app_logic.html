@@ -21086,14 +21086,17 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     <h2 class="text-2xl font-black text-slate-800 mb-2">Masa Aktif Habis</h2>
                     <p class="text-slate-500 mb-6 text-sm leading-relaxed">Masa aktif aplikasi Manajemen Wali Kelas Anda telah berakhir. Perpanjang otomatis via QRIS (1 Tahun) atau hubungi Administrator.</p>
 
-                    <button onclick="window.startQrisPayment(this)" id="btnStartQris" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5 mb-3 flex items-center justify-center gap-2">
-                        <i class="fas fa-qrcode text-xl"></i>
-                        <span id="btnStartQrisLabel">Bayar QRIS Otomatis — Rp 15.000 (1 Tahun)</span>
+                    <button onclick="window.startQrisPayment(this)" id="btnStartQris" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5 mb-3 flex items-center justify-center gap-3">
+                        <i class="fas fa-qrcode text-2xl shrink-0"></i>
+                        <div class="text-left leading-tight">
+                            <div id="btnStartQrisLabel" class="text-sm font-bold">Bayar QRIS Otomatis</div>
+                            <div id="btnStartQrisSub" class="text-xs font-medium text-blue-100 mt-0.5">Rp 15.000 • 1 Tahun</div>
+                        </div>
                     </button>
 
                     <div id="qrisErrorAlert" class="hidden mb-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs text-left leading-relaxed"></div>
 
-                    <div id="qrisPaymentBox" class="hidden mb-4 p-4 rounded-2xl border-2 border-indigo-100 bg-indigo-50/50 text-center">
+                    <div id="qrisPaymentBox" class="hidden mb-4 p-4 rounded-2xl border-2 border-blue-100 bg-blue-50/50 text-center">
                         <div class="flex items-center justify-between text-xs text-slate-600 mb-2">
                             <span id="qrisOrderIdLabel" class="font-mono font-semibold"></span>
                             <span id="qrisEnvBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">SANDBOX</span>
@@ -21101,18 +21104,18 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                         <div class="bg-white p-3 rounded-xl inline-block shadow-sm border border-slate-200 mb-2">
                             <div class="relative w-52 h-52 flex items-center justify-center mx-auto">
                                 <div id="qrisQrLoading" class="flex flex-col items-center justify-center gap-3 w-full h-full">
-                                    <div class="w-11 h-11 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
-                                    <span class="text-xs font-semibold text-indigo-600">Menyiapkan QRIS...</span>
+                                    <div class="w-11 h-11 rounded-full border-4 border-blue-100 border-t-blue-600 animate-spin"></div>
+                                    <span class="text-xs font-semibold text-blue-600">Menyiapkan QRIS...</span>
                                 </div>
                                 <img id="qrisQrImage" src="" alt="QRIS Code" class="hidden w-52 h-52 object-contain mx-auto" />
                             </div>
                         </div>
                         <div id="qrisTotalLabel" class="text-sm font-bold text-slate-800">Total: Rp 15.000</div>
-                        <div id="qrisStatusText" class="text-xs text-indigo-600 font-medium mt-1 mb-3 flex items-center justify-center gap-1.5">
-                            <span class="inline-block w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></span>
+                        <div id="qrisStatusText" class="text-xs text-blue-600 font-medium mt-1 mb-3 flex items-center justify-center gap-1.5">
+                            <span class="inline-block w-3.5 h-3.5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin shrink-0"></span>
                             <span>Menunggu pembayaran QRIS...</span>
                         </div>
-                        <button onclick="window.checkQrisPaymentNow(this)" class="w-full bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                        <button onclick="window.checkQrisPaymentNow(this)" class="w-full bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
                             <i class="fas fa-check-circle"></i> Saya Sudah Bayar (Cek Status)
                         </button>
                     </div>
@@ -21152,10 +21155,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const fmtRp = 'Rp ' + p.toLocaleString('id-ID');
             const durLabel = d === 365 ? '1 Tahun' : (d + ' Hari');
             const scope = document.getElementById('expireBlockerOverlay') || document;
-            const btnLbl = scope.querySelector('#btnStartQrisLabel');
+            const btnSub = scope.querySelector('#btnStartQrisSub');
             const totLbl = scope.querySelector('#qrisTotalLabel');
-            if (btnLbl && !window._qrisOrderId) {
-                btnLbl.textContent = `Bayar QRIS Otomatis — ${fmtRp} (${durLabel})`;
+            if (btnSub && !window._qrisOrderId) {
+                btnSub.textContent = `${fmtRp} • ${durLabel}`;
             }
             if (totLbl) {
                 totLbl.textContent = `Total: ${fmtRp} (${durLabel})`;
@@ -21202,8 +21205,8 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 img.classList.add('hidden');
                 img.style.display = 'none';
             }
-            if (orderLbl) orderLbl.textContent = 'Memproses...';
-            if (statusTxt) statusTxt.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></span><span>Menghubungi Midtrans...</span>';
+            if (orderLbl) orderLbl.textContent = '';
+            if (statusTxt) statusTxt.innerHTML = '';
 
             try {
                 const res = await fetch(APPSCRIPT_URL, {
@@ -21232,7 +21235,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                             }
                             img.classList.remove('hidden');
                             img.style.display = 'block';
-                            if (statusTxt) statusTxt.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></span><span>Scan QRIS di atas. Menunggu pembayaran...</span>';
+                            if (statusTxt) statusTxt.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin shrink-0"></span><span>Scan QRIS di atas. Menunggu pembayaran...</span>';
                         };
                         img.onerror = function() {
                             if (data.qrString && img.src.indexOf('api.qrserver.com') === -1) {
@@ -21303,7 +21306,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             const statusTxt = document.getElementById('qrisStatusText');
             const originalHtml = btn ? btn.innerHTML : '';
             if (btn) {
-                btn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></span><span>Mengecek pembayaran...</span>';
+                btn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin shrink-0"></span><span>Mengecek pembayaran...</span>';
                 btn.disabled = true;
             }
 
