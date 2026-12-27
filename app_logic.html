@@ -21068,8 +21068,10 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
 
         function showExpireBlocker() {
             window.hasShownExpireBlocker = true;
+            if (document.getElementById('expireBlockerOverlay')) return;
             // Create full screen overlay
             const overlay = document.createElement('div');
+            overlay.id = 'expireBlockerOverlay';
             overlay.className = "fixed inset-0 bg-slate-900/95 z-[99999] flex flex-col items-center justify-center p-4 sm:p-6 backdrop-blur-md overflow-y-auto";
             
             const userName = window.currentUser ? window.currentUser.nama : "Guru";
@@ -21123,13 +21125,15 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
         window._qrisPollTimer = null;
 
         window.startQrisPayment = async function(btn) {
-            const errBox = document.getElementById('qrisErrorAlert');
-            if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+            const scope = (btn && btn.closest('#expireBlockerOverlay')) || document.getElementById('expireBlockerOverlay') || document;
+            const errBox = scope.querySelector('#qrisErrorAlert');
+            if (errBox) { errBox.classList.add('hidden'); errBox.style.display = 'none'; errBox.textContent = ''; }
 
             if (!window.currentUser || !window.currentUser.email) {
                 if (errBox) {
                     errBox.textContent = "Data pengguna tidak ditemukan. Silakan login ulang.";
                     errBox.classList.remove('hidden');
+                    errBox.style.display = 'block';
                 } else {
                     alert("Data pengguna tidak ditemukan. Silakan login ulang.");
                 }
@@ -21152,17 +21156,20 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 const qrSrc = data.qrUrl || (data.qrString ? ('https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(data.qrString)) : '');
                 if (data.status === 'success' && qrSrc) {
                     window._qrisOrderId = data.orderId;
-                    const box = document.getElementById('qrisPaymentBox');
-                    const img = document.getElementById('qrisQrImage');
-                    const orderLbl = document.getElementById('qrisOrderIdLabel');
-                    const envBadge = document.getElementById('qrisEnvBadge');
-                    const statusTxt = document.getElementById('qrisStatusText');
+                    const box = scope.querySelector('#qrisPaymentBox');
+                    const img = scope.querySelector('#qrisQrImage');
+                    const orderLbl = scope.querySelector('#qrisOrderIdLabel');
+                    const envBadge = scope.querySelector('#qrisEnvBadge');
+                    const statusTxt = scope.querySelector('#qrisStatusText');
 
                     if (img) img.src = qrSrc;
                     if (orderLbl) orderLbl.textContent = data.orderId;
                     if (envBadge) envBadge.classList.toggle('hidden', !data.isSandbox);
                     if (statusTxt) statusTxt.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Scan QRIS di atas. Menunggu pembayaran...';
-                    if (box) box.classList.remove('hidden');
+                    if (box) {
+                        box.classList.remove('hidden');
+                        box.style.display = 'block';
+                    }
 
                     btn.innerHTML = '<i class="fas fa-redo"></i> Buat Ulang Kode QRIS';
 
@@ -21175,6 +21182,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                     if (errBox) {
                         errBox.textContent = msg;
                         errBox.classList.remove('hidden');
+                        errBox.style.display = 'block';
                     }
                     alert(msg);
                     btn.innerHTML = originalHtml;
@@ -21184,6 +21192,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
                 if (errBox) {
                     errBox.textContent = msg;
                     errBox.classList.remove('hidden');
+                    errBox.style.display = 'block';
                 }
                 alert(msg);
                 btn.innerHTML = originalHtml;
@@ -21325,7 +21334,7 @@ Pastikan tulisan nama hari beserta daftar nama siswanya sesuai data di atas dima
             .then(res => {
                 if (res.status === 'success') {
                     if (res.accountStatus !== 'approved' || res.isExpired) {
-                        showExpireBlocker();
+                        if (!window.hasShownExpireBlocker) showExpireBlocker();
                     } else if (window.hasShownExpireBlocker) {
                         // Jika ternyata diperpanjang, refresh halaman agar blocker hilang
                         window.location.reload();
